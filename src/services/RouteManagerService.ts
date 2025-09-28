@@ -5,7 +5,7 @@ import { RouteModel } from '../models/Route';
 import { MapUtils } from '../utils/MapUtils';
 
 export class RouteManagerService {
-    private static readonly MASTER_ROUTE_CACHE_SIZE = 20;
+    private static readonly MASTER_ROUTE_CACHE_SIZE = 40;
     private routeGenerator: RouteGenerator;
     private intersectionService: IntersectionService;
     private currentRoutes: RouteModel[] = [];
@@ -75,6 +75,42 @@ export class RouteManagerService {
         RouteCacheService.clearCache();
 
         return await this.generateRoutes(count, true);
+    }
+
+    public async expandMasterCache(): Promise<void> {
+        if (this.isGenerating) {
+            console.log('⏳ Route generation already in progress');
+            return;
+        }
+
+        try {
+            this.isGenerating = true;
+            const existingRoutes = RouteCacheService.loadMasterRoutes();
+            const routesToGenerate = 20; // Generate 20 additional routes
+
+            console.log(`🔄 Expanding cache: ${existingRoutes.length} existing routes, generating ${routesToGenerate} new routes...`);
+            this.dispatchEvent('generation-started', { count: routesToGenerate });
+
+            const newRoutes = await this.routeGenerator.generateMultipleRoutes(routesToGenerate);
+            const validNewRoutes = newRoutes.filter(route => this.routeGenerator.validateRoute(route));
+
+            console.log(`✅ Generated ${validNewRoutes.length}/${routesToGenerate} valid new routes`);
+
+            // Append to existing cache instead of replacing
+            RouteCacheService.appendToMasterRoutes(validNewRoutes);
+
+            const totalRoutes = existingRoutes.length + validNewRoutes.length;
+            console.log(`🎉 Cache expanded! Total routes: ${totalRoutes}`);
+
+            this.dispatchEvent('generation-completed', { routes: validNewRoutes, fromCache: false });
+
+        } catch (error: any) {
+            console.error('❌ Failed to expand master cache:', error);
+            this.dispatchEvent('generation-error', { error: error.message });
+        } finally {
+            this.isGenerating = false;
+            this.dispatchEvent('generation-finished');
+        }
     }
 
     public getCurrentRoutes(): RouteModel[] {

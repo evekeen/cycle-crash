@@ -35,6 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const intersectionService = mapComponent.getIntersectionService();
             if (intersectionService) {
                 routeManager = new RouteManagerService(import.meta.env.VITE_ORS_API_KEY, intersectionService);
+                window.routeManager = routeManager;
             } else {
                 console.error('❌ IntersectionService not available');
                 return;

@@ -271,6 +271,35 @@ export class RouteCacheService {
         }
     }
 
+    public static appendToMasterRoutes(newRoutes: RouteModel[]): void {
+        try {
+            // Load existing master cache
+            const existingCacheString = localStorage.getItem(this.MASTER_CACHE_KEY);
+            const existingCache: Record<string, CacheEntry> = existingCacheString ?
+                JSON.parse(existingCacheString) : {};
+
+            // Add new routes to existing cache
+            newRoutes.forEach(route => {
+                const cacheEntry: CacheEntry = {
+                    route: route.toJSON(),
+                    timestamp: Date.now(),
+                    accessCount: 0,
+                    lastAccessed: Date.now()
+                };
+                existingCache[route.id] = cacheEntry;
+            });
+
+            // Save combined cache
+            const cacheString = JSON.stringify(existingCache);
+            localStorage.setItem(this.MASTER_CACHE_KEY, cacheString);
+
+            const totalRoutes = Object.keys(existingCache).length;
+            console.log(`💾 Appended ${newRoutes.length} routes to master cache. Total: ${totalRoutes} routes`);
+        } catch (error) {
+            console.error('❌ Failed to append to master routes:', error);
+        }
+    }
+
     public static loadMasterRoutes(): RouteModel[] {
         try {
             const cacheString = localStorage.getItem(this.MASTER_CACHE_KEY);
