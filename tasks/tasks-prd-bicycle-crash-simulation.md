@@ -41,12 +41,12 @@ Based on the PRD requirements, this document outlines the implementation tasks f
   - [x] 1.4 Configure TypeScript types for external libraries
   - [x] 1.5 Create basic CSS framework for cartoon-style UI
 
-- [ ] 2.0 Map Integration and Visualization
-  - [ ] 2.1 Initialize map centered on Cambridge, MA
-  - [ ] 2.2 Configure cartoon-style map tiles/styling
-  - [ ] 2.3 Implement map zoom and pan controls
-  - [ ] 2.4 Add intersection highlighting overlay
-  - [ ] 2.5 Create map utility functions for coordinate conversion
+- [x] 2.0 Map Integration and Visualization
+  - [x] 2.1 Initialize map centered on Cambridge, MA
+  - [x] 2.2 Configure cartoon-style map tiles/styling
+  - [x] 2.3 Implement map zoom and pan controls
+  - [x] 2.4 Add intersection highlighting overlay
+  - [x] 2.5 Create map utility functions for coordinate conversion
 
 - [ ] 3.0 Route Generation System
   - [ ] 3.1 Integrate with routing service API (OpenRouteService/Mapbox)
