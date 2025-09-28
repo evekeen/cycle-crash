@@ -7,16 +7,13 @@ import { MapUtils } from '../utils/MapUtils';
 export class RouteManagerService {
     private static readonly MASTER_ROUTE_CACHE_SIZE = 20;
     private routeGenerator: RouteGenerator;
-    private intersectionService: IntersectionService | null = null;
+    private intersectionService: IntersectionService;
     private currentRoutes: RouteModel[] = [];
     private isGenerating: boolean = false;
 
-    constructor(apiKey: string) {
-        this.routeGenerator = new RouteGenerator(apiKey);
-    }
-
-    public setIntersectionService(intersectionService: IntersectionService): void {
+    constructor(apiKey: string, intersectionService: IntersectionService) {
         this.intersectionService = intersectionService;
+        this.routeGenerator = new RouteGenerator(apiKey, intersectionService);
     }
 
     public async generateRoutes(count: number, forceRefresh: boolean = false): Promise<RouteModel[]> {
@@ -108,10 +105,6 @@ export class RouteManagerService {
     }
 
     private addIntersectionData(): void {
-        if (!this.intersectionService) {
-            console.warn('⚠️ No intersection service available');
-            return;
-        }
 
         this.currentRoutes.forEach(route => {
             this.addIntersectionDataToRoute(route);
@@ -119,7 +112,6 @@ export class RouteManagerService {
     }
 
     private addIntersectionDataToRoute(route: RouteModel): void {
-        if (!this.intersectionService) return;
 
         const intersections = this.intersectionService.getIntersections();
 

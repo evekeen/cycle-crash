@@ -147,6 +147,11 @@ export class IntersectionService {
         return this.intersections.find(intersection => intersection.id === id);
     }
 
+    public getIntersectionLocation(id: string): L.LatLng | null {
+        const intersection = this.getIntersectionById(id);
+        return intersection ? intersection.location : null;
+    }
+
     public hideIntersections(): void {
         this.intersectionLayer.clearLayers();
         console.log('🚦 Intersection overlay hidden');

@@ -5,12 +5,15 @@ import { MapUtils } from '../utils/MapUtils';
 import { CAMBRIDGE_CONFIG } from '../config/constants';
 import { RouteGenerationOptions } from '../types';
 import { ErrorHandlingService, APIErrorType } from './ErrorHandlingService';
+import { IntersectionService } from './IntersectionService';
 
 export class RouteGenerator {
     private orsClient: any;
     private isOnline: boolean = true;
+    private intersectionService: IntersectionService;
 
-    constructor(private apiKey: string) {
+    constructor(private apiKey: string, intersectionService: IntersectionService) {
+        this.intersectionService = intersectionService;
         this.orsClient = new Openrouteservice.Directions({
             api_key: this.apiKey
         });
@@ -20,6 +23,8 @@ export class RouteGenerator {
         } else {
             console.warn('⚠️ Using fallback API key - may have limited requests');
         }
+
+        console.log('🚦 RouteGenerator initialized with IntersectionService - will use real intersections for start/end points');
     }
 
     public async generateRoute(
@@ -159,23 +164,33 @@ export class RouteGenerator {
     }
 
     public generateRandomStart(): L.LatLng {
-        return MapUtils.getRandomPointInCambridge();
+        return this.getRandomIntersection();
     }
 
     public generateRandomEnd(startPoint: L.LatLng): L.LatLng {
-        let endPoint: L.LatLng;
-        let attempts = 0;
-        const maxAttempts = 10;
+        return this.getRandomIntersectionExcluding(startPoint, 1000);
+    }
 
-        do {
-            endPoint = MapUtils.getRandomPointInCambridge();
-            attempts++;
-        } while (
-            attempts < maxAttempts &&
-            MapUtils.calculateDistance(startPoint, endPoint) < 1000
-        );
+    private getRandomIntersection(): L.LatLng {
+        const intersections = this.intersectionService.getIntersections();
+        const randomIndex = Math.floor(Math.random() * intersections.length);
+        return intersections[randomIndex].location;
+    }
 
-        return endPoint;
+    private getRandomIntersectionExcluding(excludeLocation: L.LatLng, minDistance: number = 1000): L.LatLng {
+        const intersections = this.intersectionService.getIntersections();
+        const validIntersections = intersections.filter(intersection => {
+            const distance = MapUtils.calculateDistance(excludeLocation, intersection.location);
+            return distance >= minDistance;
+        });
+
+        if (validIntersections.length === 0) {
+            console.log(`⚠️ No intersections found at least ${minDistance}m away, using any intersection`);
+            return this.getRandomIntersection();
+        }
+
+        const randomIndex = Math.floor(Math.random() * validIntersections.length);
+        return validIntersections[randomIndex].location;
     }
 
     public async generateMultipleRoutes(count: number): Promise<RouteModel[]> {

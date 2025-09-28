@@ -51,8 +51,6 @@ export class CyclistRenderer {
 
         this.layerGroup.removeLayer(cyclistMarker.marker);
         this.cyclistMarkers.delete(cyclistId);
-
-        console.log(`👤 Removed cyclist ${cyclistId} from renderer`);
     }
 
     public updateCyclist(cyclist: Cyclist): void {

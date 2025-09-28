@@ -132,8 +132,6 @@ export class IntersectionMonitor {
 
         events.push(event);
         this.dispatchEvent('cyclist-entered-intersection', event);
-
-        console.log(`🚴‍♂️ Cyclist ${cyclist.id} entered intersection ${intersection.id}`);
     }
 
     private handleCyclistExit(cyclistId: string, events: IntersectionEvent[], currentTime: number): void {
@@ -152,8 +150,6 @@ export class IntersectionMonitor {
 
             events.push(event);
             this.dispatchEvent('cyclist-exited-intersection', event);
-
-            console.log(`🚴‍♂️ Cyclist ${cyclistId} exited intersection ${previousIntersection}`);
         }
     }
 
@@ -291,6 +287,11 @@ export class IntersectionMonitor {
         if (intersectionId) {
             this.removeCyclistFromIntersection(cyclistId, intersectionId);
         }
+    }
+
+    public getIntersectionLocation(intersectionId: string): L.LatLng | null {
+        const intersection = this.intersections.find(i => i.id === intersectionId);
+        return intersection ? intersection.location : null;
     }
 
     public reset(): void {

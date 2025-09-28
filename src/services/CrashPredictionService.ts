@@ -130,7 +130,7 @@ export class CrashPredictionService {
                           factors.trafficMultiplier *
                           factors.speedMultiplier;
 
-        return Math.max(probability, 0.9);
+        return Math.min(probability, 0.2);
     }
 
     private getTimeOfDayFromMs(timeMs: number): number {

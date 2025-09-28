@@ -11,11 +11,12 @@ export interface CrashAnimationOptions {
 export interface ActiveCrash {
     id: string;
     position: L.LatLng;
-    marker: L.Marker;
+    marker: L.CircleMarker;
     startTime: number;
     duration: number;
     cyclistId: string;
     intersectionId: string;
+    baseRadius: number;
 }
 
 export class CrashAnimation {
@@ -59,7 +60,8 @@ export class CrashAnimation {
             startTime: Date.now(),
             duration: opts.duration,
             cyclistId,
-            intersectionId
+            intersectionId,
+            baseRadius: opts.size / 2
         };
 
         this.activeCrashes.set(crashId, crash);
@@ -76,106 +78,42 @@ export class CrashAnimation {
         return crashId;
     }
 
-    private createCrashMarker(position: L.LatLng, options: Required<CrashAnimationOptions>): L.Marker {
-        const icon = L.divIcon({
-            className: 'crash-animation-marker',
-            html: this.createCrashHTML(options),
-            iconSize: [options.size, options.size],
-            iconAnchor: [options.size / 2, options.size / 2]
+    private createCrashMarker(position: L.LatLng, options: Required<CrashAnimationOptions>): L.CircleMarker {
+        const marker = L.circleMarker(position, {
+            radius: options.size / 6,
+            fillColor: options.color,
+            color: '#ff0000',
+            weight: 4,
+            opacity: 1,
+            fillOpacity: 0.8,
+            className: 'crash-animation-marker'
         });
-
-        const marker = L.marker(position, { icon });
 
         marker.bindTooltip('💥 Bicycle Crash!', {
             permanent: false,
             direction: 'top',
-            offset: [0, -options.size / 2 - 5],
+            offset: [0, -10],
             className: 'crash-tooltip'
         });
 
         return marker;
     }
 
-    private createCrashHTML(options: Required<CrashAnimationOptions>): string {
-        return `
-            <div class="crash-effect" style="
-                width: ${options.size}px;
-                height: ${options.size}px;
-                background: radial-gradient(circle, ${options.color} 0%, #ff8888 50%, #ffdddd 90%, transparent 100%);
-                border-radius: 50%;
-                position: relative;
-                animation: crashPulse 0.5s ease-out infinite alternate;
-                z-index: 10000;
-                border: 3px solid #ff0000;
-                box-shadow: 0 0 20px rgba(255, 0, 0, 0.8);
-            ">
-                <div class="crash-splash" style="
-                    position: absolute;
-                    top: 50%;
-                    left: 50%;
-                    transform: translate(-50%, -50%);
-                    font-size: ${options.size * 0.6}px;
-                    color: white;
-                    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
-                    font-weight: bold;
-                    z-index: 10001;
-                ">💥</div>
-                <div class="crash-ripple" style="
-                    position: absolute;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    border: 3px solid ${options.color};
-                    border-radius: 50%;
-                    animation: crashRipple 1s ease-out infinite;
-                "></div>
-            </div>
-        `;
-    }
 
-    private animateMarker(marker: L.Marker, options: Required<CrashAnimationOptions>): void {
-        const element = marker.getElement();
-        if (!element) {
-            console.warn('⚠️ Crash marker element not found, retrying...');
-            setTimeout(() => this.animateMarker(marker, options), 100);
-            return;
-        }
+    private animateMarker(marker: L.CircleMarker, options: Required<CrashAnimationOptions>): void {
+        const baseRadius = options.size / 6;
 
-        const crashEffect = element.querySelector('.crash-effect') as HTMLElement;
-        if (!crashEffect) {
-            console.warn('⚠️ Crash effect element not found, retrying...');
-            setTimeout(() => this.animateMarker(marker, options), 100);
-            return;
-        }
-
-        console.log('🎬 Starting crash animation');
-        element.style.zIndex = '10000';
-
-        crashEffect.style.opacity = '1';
-        crashEffect.style.transformOrigin = 'center center';
-        crashEffect.style.transform = 'scale(0.3)';
-        crashEffect.style.transition = 'transform 0.3s ease-out, opacity 0.3s ease-out';
+        marker.setRadius(baseRadius * 0.3);
 
         requestAnimationFrame(() => {
-            crashEffect.style.transform = 'scale(1.5)';
+            marker.setRadius(baseRadius * 1.5);
 
             setTimeout(() => {
-                crashEffect.style.transform = 'scale(1)';
-
-                if (options.fadeOut) {
-                    setTimeout(() => {
-                        this.startFadeOut(element, options.duration - 500);
-                    }, 500);
-                }
+                marker.setRadius(baseRadius);
             }, 300);
         });
     }
 
-    private startFadeOut(element: HTMLElement, fadeTime: number): void {
-        element.style.transition = `opacity ${fadeTime}ms ease-out`;
-        element.style.opacity = '0';
-    }
 
     private startAnimationLoop(): void {
         const animate = () => {
@@ -206,21 +144,17 @@ export class CrashAnimation {
 
     private updateCrashAnimation(crash: ActiveCrash, elapsed: number): void {
         const progress = elapsed / crash.duration;
-        const element = crash.marker.getElement();
+        const pulseMultiplier = 1 + Math.sin(elapsed * 0.008) * 0.1;
+        const newRadius = crash.baseRadius * pulseMultiplier;
 
-        if (element) {
-            const crashEffect = element.querySelector('.crash-effect') as HTMLElement;
-            if (crashEffect) {
-                const scale = 1 + Math.sin(elapsed * 0.01) * 0.1;
-                const opacity = Math.max(0, 1 - progress);
+        crash.marker.setRadius(newRadius);
 
-                crashEffect.style.transformOrigin = 'center center';
-                crashEffect.style.transform = `scale(${scale})`;
-
-                if (progress > 0.7) {
-                    element.style.opacity = opacity.toString();
-                }
-            }
+        if (progress > 0.6) {
+            const opacity = Math.max(0, 1 - (progress - 0.6) / 0.4);
+            crash.marker.setStyle({
+                opacity: opacity,
+                fillOpacity: opacity * 0.8
+            });
         }
     }
 
@@ -271,35 +205,9 @@ export class CrashAnimation {
     public updateCrashStyles(): void {
         const style = document.createElement('style');
         style.textContent = `
-            @keyframes crashPulse {
-                0% { transform: scale(1); }
-                100% { transform: scale(1.1); }
-            }
-
-            @keyframes crashRipple {
-                0% {
-                    transform: scale(1);
-                    opacity: 1;
-                }
-                100% {
-                    transform: scale(2);
-                    opacity: 0;
-                }
-            }
-
             .crash-animation-marker {
                 z-index: 10000 !important;
                 pointer-events: none;
-                position: relative !important;
-                transform-origin: center center !important;
-            }
-
-            .crash-effect {
-                transform-origin: center center !important;
-            }
-
-            .crash-ripple {
-                transform-origin: center center !important;
             }
 
             .crash-tooltip {

@@ -214,9 +214,12 @@ export class SimulationService {
             const intersectionState = this.intersectionMonitor!.getIntersectionState(intersectionId);
             if (!intersectionState) return;
 
+            const intersectionLocation = this.intersectionMonitor!.getIntersectionLocation(intersectionId);
+            if (!intersectionLocation) return;
+
             const intersection = {
                 id: intersectionId,
-                location: cyclist.position,
+                location: intersectionLocation,
                 type: 'major' as const,
                 trafficDensity: intersectionState.trafficDensity
             };
@@ -231,7 +234,7 @@ export class SimulationService {
                 );
 
                 if (prediction.shouldCrash) {
-                    this.handleCrash(cyclist, intersectionId, prediction);
+                    this.handleCrash(cyclist, intersectionId, prediction, intersectionLocation);
                 }
             } catch (error) {
                 console.warn(`⚠️ Crash prediction failed for cyclist ${cyclist.id}:`, error);
@@ -239,14 +242,14 @@ export class SimulationService {
         });
     }
 
-    private handleCrash(cyclist: Cyclist, intersectionId: string, prediction: CrashPrediction): void {
+    private handleCrash(cyclist: Cyclist, intersectionId: string, prediction: CrashPrediction, intersectionLocation: L.LatLng): void {
         if (!this.crashAnimation) return;
 
         cyclist.crash();
         this.totalCrashes++;
 
         this.crashAnimation.createCrashAnimation(
-            cyclist.position,
+            intersectionLocation,
             cyclist.id,
             intersectionId,
             {
