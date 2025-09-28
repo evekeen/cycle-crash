@@ -288,7 +288,7 @@ export class CrashAnimation {
 
     private playCrashSound(): void {
         try {
-            const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+D2u2seChSL0e/CZyEEJnje8N2UQwoVYbzu2vLDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+D2u2seChSL0e/CZyEEJnje8N2UQwoVYbzu2vLDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+D2u2seChSL0e/CZyEEJnje8N2UQwoVYbzu');
+            const audio = new Audio('/src/tomato.mp3');
             audio.volume = 0.3;
             audio.play().catch(() => {});
         } catch (e) {

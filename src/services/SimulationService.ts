@@ -208,7 +208,7 @@ export class SimulationService {
         }
 
         const activeCyclists = this.getActiveCyclists();
-        const weather = window.simulation?.weather || 'sunny';
+        const weather = window.simulation?.weather || 'clear';
 
         activeCyclists.forEach(cyclist => {
             const intersectionId = this.intersectionMonitor!.getIntersectionForCyclist(cyclist.id);

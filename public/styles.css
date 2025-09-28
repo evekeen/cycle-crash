@@ -102,12 +102,14 @@ body {
 }
 
 .compact-select {
-    padding: 4px;
+    padding: 4px 8px;
     border: 1px solid rgba(100, 200, 255, 0.5);
     border-radius: 8px;
-    font-size: 1.1em;
+    font-size: 0.9em;
+    font-weight: bold;
+    font-family: 'Courier New', monospace;
     background: rgba(0, 0, 0, 0.3);
-    color: white;
+    color: #00ffcc;
     min-width: 50px;
     backdrop-filter: blur(10px);
 }

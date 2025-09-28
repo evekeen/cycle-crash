@@ -1,8 +1,8 @@
 import { LatLng } from 'leaflet';
 
 export interface WeatherCondition {
-  type: 'sunny' | 'rain' | 'snow' | 'fog';
-  icon: string;
+  type: 'clear' | 'clouds' | 'rain' | 'snow';
+  description: string;
 }
 
 export interface Route {

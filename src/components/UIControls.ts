@@ -141,8 +141,8 @@ export class UIControls {
     }
 
     private updateCyclistCount(count: number): void {
-        if (count < 100 || count > 1000) {
-            console.warn('⚠️ Cyclist count must be between 100 and 1000');
+        if (count < 100 || count > 5000) {
+            console.warn('⚠️ Cyclist count must be between 100 and 5000');
             return;
         }
 
@@ -155,7 +155,7 @@ export class UIControls {
     }
 
     private updateWeather(weather: string): void {
-        const validWeather = ['sunny', 'rain', 'snow', 'fog'];
+        const validWeather = ['clear', 'clouds', 'rain', 'snow'];
         if (!validWeather.includes(weather)) {
             console.warn('⚠️ Invalid weather condition');
             return;
@@ -367,7 +367,7 @@ export class UIControls {
 
     public getControlValues() {
         return {
-            weather: (this.elements['weather-select'] as HTMLSelectElement)?.value || 'sunny',
+            weather: (this.elements['weather-select'] as HTMLSelectElement)?.value || 'clear',
             cyclistCount: parseInt((this.elements['cyclist-count'] as HTMLInputElement)?.value || '500'),
             speed: parseFloat((this.elements['speed-slider'] as HTMLInputElement)?.value || '2')
         };

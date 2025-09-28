@@ -11,8 +11,8 @@ const initialState: SimulationState = {
     isPaused: false,
     speed: 2,
     currentTime: 6 * 60 * 60 * 1000,
-    weather: 'sunny',
-    cyclistCount: 50,
+    weather: 'clear',
+    cyclistCount: 1000,
     cyclists: [],
     routes: []
 };

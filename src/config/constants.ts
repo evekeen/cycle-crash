@@ -30,10 +30,10 @@ export const SIMULATION_CONFIG = {
 };
 
 export const WEATHER_CONDITIONS = {
-    sunny: { icon: '☀️', description: 'Sunny' },
-    rain: { icon: '🌧️', description: 'Rain' },
-    snow: { icon: '❄️', description: 'Snow' },
-    fog: { icon: '🌫️', description: 'Fog' }
+    clear: { description: 'Clear' },
+    clouds: { description: 'Clouds' },
+    rain: { description: 'Rain' },
+    snow: { description: 'Snow' }
 } as const;
 
 export const CRASH_ANIMATION = {
