@@ -48,12 +48,12 @@ Based on the PRD requirements, this document outlines the implementation tasks f
   - [x] 2.4 Add intersection highlighting overlay
   - [x] 2.5 Create map utility functions for coordinate conversion
 
-- [ ] 3.0 Route Generation System
-  - [ ] 3.1 Integrate with routing service API (OpenRouteService/Mapbox)
-  - [ ] 3.2 Implement random start/end point generation within Cambridge bounds
-  - [ ] 3.3 Create route caching system using localStorage/IndexedDB
-  - [ ] 3.4 Add route validation and error handling
-  - [ ] 3.5 Implement "Regenerate Routes" functionality
+- [x] 3.0 Route Generation System
+  - [x] 3.1 Integrate with routing service API (OpenRouteService/Mapbox)
+  - [x] 3.2 Implement random start/end point generation within Cambridge bounds
+  - [x] 3.3 Create route caching system using localStorage/IndexedDB
+  - [x] 3.4 Add route validation and error handling
+  - [x] 3.5 Implement "Regenerate Routes" functionality
 
 - [ ] 4.0 Cyclist Simulation Engine
   - [ ] 4.1 Create Cyclist entity class with position, route, and state

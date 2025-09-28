@@ -1,5 +1,7 @@
 import { SimulationState } from './types';
 import { MapComponent } from './components/MapComponent';
+import { RouteManagerService } from './services/RouteManagerService';
+import { UIControls } from './components/UIControls';
 
 console.log('🚴‍♂️ Cambridge Bicycle Crash Simulation Starting...');
 
@@ -17,9 +19,10 @@ const initialState: SimulationState = {
 window.simulation = initialState;
 
 let mapComponent: MapComponent;
+let routeManager: RouteManagerService;
 
 document.addEventListener('DOMContentLoaded', () => {
-    console.log('✅ DOM loaded, initializing map...');
+    console.log('✅ DOM loaded, initializing application...');
 
     try {
         mapComponent = new MapComponent('map');
@@ -27,8 +30,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (map) {
             console.log('🗺️ Map successfully initialized and centered on Cambridge, MA');
+
+            routeManager = new RouteManagerService();
+
+            const intersectionService = mapComponent.getIntersectionService();
+            if (intersectionService) {
+                routeManager.setIntersectionService(intersectionService);
+            }
+
+            new UIControls(routeManager);
+
+            console.log('🎮 UI controls initialized');
+            console.log('🗺️ Route generation system ready');
+
+            routeManager.generateRoutes(10).then(routes => {
+                console.log(`📍 Initial routes generated: ${routes.length}`);
+                window.simulation.routes = routes;
+            }).catch(error => {
+                console.warn('⚠️ Initial route generation failed:', error);
+            });
+
         }
     } catch (error) {
-        console.error('❌ Failed to initialize map:', error);
+        console.error('❌ Failed to initialize application:', error);
     }
 });
