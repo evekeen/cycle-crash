@@ -15,6 +15,7 @@ export class UIControls {
         this.initializeElements();
         this.setupEventListeners();
         this.setupRouteManagerListeners();
+        this.setupSimulationListeners();
     }
 
     private initializeElements(): void {
@@ -112,6 +113,14 @@ export class UIControls {
         });
     }
 
+    private setupSimulationListeners(): void {
+        if (this.simulationService) {
+            this.simulationService.addEventListener('simulation-update', (stats: any) => {
+                this.onSimulationUpdate(stats);
+            });
+        }
+    }
+
     private updateSpeedDisplay(speed: number): void {
         if (this.elements['speed-display']) {
             this.elements['speed-display'].textContent = `${speed}x`;
@@ -125,6 +134,10 @@ export class UIControls {
 
     private updateSimulationSpeed(speed: number): void {
         console.log(`⚡ Simulation speed changed to ${speed}x`);
+
+        if (this.simulationService) {
+            this.simulationService.setTimeAcceleration(speed);
+        }
     }
 
     private updateCyclistCount(count: number): void {
@@ -281,7 +294,14 @@ export class UIControls {
         const minutes = Math.floor(timeMs / (1000 * 60)) % 60;
 
         const period = hours >= 12 ? 'PM' : 'AM';
-        const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
+        let displayHours = hours;
+
+        if (hours === 0) {
+            displayHours = 12; // Midnight: 12:00 AM
+        } else if (hours > 12) {
+            displayHours = hours - 12; // PM hours: 1:00 PM - 11:00 PM
+        }
+        // 12:00 noon stays as 12
 
         const timeString = `${displayHours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')} ${period}`;
         this.elements['simulation-time'].textContent = timeString;
@@ -334,12 +354,9 @@ export class UIControls {
         }
     }
 
-    public updateSimulationState(state: any): void {
-        this.updateTimeDisplay(state.currentTime);
-
-        if (state.isRunning !== undefined) {
-            this.setButtonState('start-btn', !state.isRunning);
-            this.setButtonState('pause-btn', state.isRunning);
+    private onSimulationUpdate(_stats: any): void {
+        if (window.simulation?.currentTime) {
+            this.updateTimeDisplay(window.simulation.currentTime);
         }
     }
 

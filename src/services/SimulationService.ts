@@ -29,7 +29,7 @@ export class SimulationService {
 
     private readonly TARGET_FPS = 30;
     private readonly FRAME_INTERVAL = 1000 / this.TARGET_FPS;
-    private readonly TIME_ACCELERATION = 60;
+    private timeAcceleration: number = 60; // Default to 60 (2x speed * 30 base)
     private totalCrashes: number = 0;
     private initialCyclistCount: number = 0;
 
@@ -156,7 +156,7 @@ export class SimulationService {
             return;
         }
 
-        const acceleratedDelta = deltaTime * this.TIME_ACCELERATION;
+        const acceleratedDelta = deltaTime * this.timeAcceleration;
         const currentSimTime = window.simulation?.currentTime || 6 * 60 * 60 * 1000;
         const newSimTime = currentSimTime + acceleratedDelta;
 
@@ -182,13 +182,16 @@ export class SimulationService {
                 this.handleStatusChange(cyclist);
             }
 
+            // Immediately mark for removal when completed or crashed
             if (cyclist.status === 'completed' || cyclist.status === 'crashed') {
                 cyclistsToRemove.push(cyclist.id);
             }
         });
 
+        // Immediately remove cyclists
         cyclistsToRemove.forEach(cyclistId => {
             this.removeCyclist(cyclistId);
+            this.cyclistRenderer.removeCyclist(cyclistId);
         });
     }
 
@@ -263,6 +266,9 @@ export class SimulationService {
 
         this.intersectionMonitor?.clearCyclist(cyclist.id);
 
+        // Immediately remove the crashed cyclist from the renderer
+        this.cyclistRenderer.removeCyclist(cyclist.id);
+
         console.log(`💥 Crash occurred: Cyclist ${cyclist.id} at intersection ${intersectionId}`, {
             probability: prediction.probability,
             factors: prediction.factors
@@ -294,6 +300,18 @@ export class SimulationService {
     }
 
     private checkSimulationEnd(): void {
+        const currentSimTime = window.simulation?.currentTime || 6 * 60 * 60 * 1000;
+        const endTime = 24 * 60 * 60 * 1000; // Midnight (24:00)
+
+        // Check if we've reached midnight (end of day)
+        if (currentSimTime >= endTime) {
+            console.log('🌙 Simulation ended: Reached midnight (24:00)');
+            this.stopSimulation();
+            this.dispatchEvent('simulation-ended', this.getStats());
+            return;
+        }
+
+        // Check if all cyclists have finished
         const activeCyclists = this.getActiveCyclists();
         if (activeCyclists.length === 0 && this.cyclists.length > 0) {
             console.log('🏁 All cyclists have completed their routes');
@@ -402,7 +420,7 @@ export class SimulationService {
             crashedCyclists,
             totalCrashes: this.totalCrashes,
             initialCyclistCount: this.initialCyclistCount,
-            elapsedTime: elapsedTime / this.TIME_ACCELERATION,
+            elapsedTime: elapsedTime / this.timeAcceleration,
             simulatedTime: elapsedTime
         };
     }
@@ -415,13 +433,17 @@ export class SimulationService {
         return this.isPaused;
     }
 
-    public setTimeAcceleration(acceleration: number): void {
-        if (acceleration < 0.1 || acceleration > 10) {
-            console.warn('⚠️ Time acceleration must be between 0.1x and 10x');
+    public setTimeAcceleration(speedMultiplier: number): void {
+        if (speedMultiplier < 0.1 || speedMultiplier > 10) {
+            console.warn('⚠️ Speed multiplier must be between 0.1x and 10x');
             return;
         }
 
-        console.log(`⏱️ Time acceleration set to ${acceleration}x`);
+        // Base acceleration is 30, so 2x speed = 60 total acceleration
+        const baseAcceleration = 30;
+        this.timeAcceleration = baseAcceleration * speedMultiplier;
+
+        console.log(`⏱️ Time acceleration set to ${speedMultiplier}x (${this.timeAcceleration} total acceleration)`);
     }
 
     public crashCyclist(cyclistId: string): void {

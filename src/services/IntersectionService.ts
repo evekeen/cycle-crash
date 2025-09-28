@@ -75,10 +75,10 @@ export class IntersectionService {
         const marker = L.circleMarker(intersection.location, {
             radius: radius,
             fillColor: color,
-            color: this.getDarkerColor(color),
-            weight: 1,
-            opacity: 0.3,
-            fillOpacity: 0.15,
+            color: color,
+            weight: 2,
+            opacity: 0.8,
+            fillOpacity: 0.4,
             className: 'intersection-marker'
         });
 
@@ -91,11 +91,11 @@ export class IntersectionService {
 
     private getIntersectionColor(intersection: Intersection): string {
         if (intersection.trafficDensity > 0.8) {
-            return '#FF6B6B';
+            return '#FF0066'; // High danger: Neon magenta
         } else if (intersection.trafficDensity > 0.6) {
-            return '#FFD93D';
+            return '#FFAA00'; // Medium danger: Neon orange
         } else {
-            return '#6BCF7F';
+            return '#00FFCC'; // Low danger: Neon cyan
         }
     }
 
@@ -108,14 +108,6 @@ export class IntersectionService {
         }
     }
 
-    private getDarkerColor(color: string): string {
-        const colorMap: Record<string, string> = {
-            '#FF6B6B': '#E74C3C',
-            '#FFD93D': '#F39C12',
-            '#6BCF7F': '#27AE60'
-        };
-        return colorMap[color] || color;
-    }
 
     private createPopupContent(intersection: Intersection): string {
         const dangerLevel = intersection.trafficDensity > 0.8 ? 'High' :

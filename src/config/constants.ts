@@ -10,7 +10,7 @@ export const CAMBRIDGE_CONFIG = {
         west: -71.1600
     },
     zoom: {
-        initial: 13,
+        initial: 14,
         min: 11,
         max: 17
     }

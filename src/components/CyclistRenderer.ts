@@ -160,14 +160,9 @@ export class CyclistRenderer {
         for (const [cyclistId, cyclistMarker] of this.cyclistMarkers) {
             if (!activeCyclistIds.has(cyclistId)) {
                 const cyclist = cyclistMarker.cyclist;
-                if (cyclist.status === 'completed') {
-                    setTimeout(() => {
-                        this.removeCyclist(cyclistId);
-                    }, 2000);
-                } else if (cyclist.status === 'crashed') {
-                    setTimeout(() => {
-                        this.removeCyclist(cyclistId);
-                    }, 5000);
+                if (cyclist.status === 'completed' || cyclist.status === 'crashed') {
+                    // Immediately remove cyclist when they crash or complete
+                    this.removeCyclist(cyclistId);
                 }
             }
         }

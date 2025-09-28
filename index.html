@@ -14,45 +14,43 @@
 
         <!-- Control Panel Overlay -->
         <div id="control-panel" class="control-panel">
-            <h2>Simulation Controls</h2>
+            <h2>🚴‍♂️ RIDE SIM</h2>
 
-            <!-- Weather Selection -->
-            <div class="control-group">
-                <label for="weather-select">Weather:</label>
-                <select id="weather-select">
-                    <option value="sunny">☀️ Sunny</option>
-                    <option value="rain">🌧️ Rain</option>
-                    <option value="snow">❄️ Snow</option>
-                    <option value="fog">🌫️ Fog</option>
-                </select>
+            <!-- Time Display at top -->
+            <div class="time-display-compact">
+                <span id="simulation-time">06:00 AM</span>
             </div>
 
-            <!-- Cyclist Count -->
-            <div class="control-group">
-                <label for="cyclist-count">Cyclists:</label>
-                <input type="number" id="cyclist-count" min="10" max="100" value="50" />
+            <!-- Main Controls in compact grid -->
+            <div class="control-row">
+                <div class="control-inline">
+                    <label>🌤️</label>
+                    <select id="weather-select" class="compact-select">
+                        <option value="sunny">☀️</option>
+                        <option value="rain">🌧️</option>
+                        <option value="snow">❄️</option>
+                        <option value="fog">🌫️</option>
+                    </select>
+                </div>
+                <div class="control-inline">
+                    <label>👥</label>
+                    <input type="number" id="cyclist-count" min="10" max="100" value="50" class="compact-input" />
+                </div>
             </div>
 
             <!-- Speed Control -->
-            <div class="control-group">
-                <label for="speed-slider">Speed:</label>
-                <input type="range" id="speed-slider" min="0.5" max="10" step="0.5" value="2" />
-                <span id="speed-display">2x</span>
+            <div class="control-row speed-row">
+                <label>⚡</label>
+                <input type="range" id="speed-slider" min="0.5" max="10" step="0.5" value="2" class="compact-slider" />
+                <span id="speed-display" class="speed-value">2x</span>
             </div>
 
-            <!-- Simulation Controls -->
-            <div class="control-group button-group">
-                <button id="start-btn" class="btn btn-primary">Start</button>
-                <button id="pause-btn" class="btn btn-secondary" disabled>Pause</button>
-                <button id="reset-btn" class="btn btn-secondary">Reset</button>
-                <button id="regenerate-routes-btn" class="btn btn-secondary">Regenerate Routes</button>
-            </div>
-
-            <!-- Time Display -->
-            <div class="control-group">
-                <div id="time-display" class="time-display">
-                    <span id="simulation-time">06:00 AM</span>
-                </div>
+            <!-- Simulation Controls in 2x2 grid -->
+            <div class="button-grid">
+                <button id="start-btn" class="btn-icon pulse-glow" title="Start">▶️</button>
+                <button id="pause-btn" class="btn-icon" disabled title="Pause">⏸️</button>
+                <button id="reset-btn" class="btn-icon" title="Reset">↺</button>
+                <button id="regenerate-routes-btn" class="btn-icon" title="New Routes">🛣️</button>
             </div>
         </div>
 
