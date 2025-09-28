@@ -34,7 +34,7 @@ Based on the PRD requirements, this document outlines the implementation tasks f
 
 ## Tasks
 
-- [ ] 1.0 Project Setup and Core Dependencies
+- [x] 1.0 Project Setup and Core Dependencies
   - [x] 1.1 Install map rendering library (Mapbox GL JS or Leaflet)
   - [x] 1.2 Install routing service client library
   - [x] 1.3 Set up HTML structure with map container and UI overlay
