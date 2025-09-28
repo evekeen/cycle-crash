@@ -290,8 +290,11 @@ export class UIControls {
     private updateTimeDisplay(timeMs: number): void {
         if (!this.elements['simulation-time']) return;
 
-        const hours = Math.floor(timeMs / (1000 * 60 * 60)) % 24;
-        const minutes = Math.floor(timeMs / (1000 * 60)) % 60;
+        const displayTimeMultiplier = 10;
+        const acceleratedTimeMs = timeMs * displayTimeMultiplier;
+        const hours = Math.floor(acceleratedTimeMs / (1000 * 60 * 60)) % 24;
+        const minutes = Math.floor(acceleratedTimeMs / (1000 * 60)) % 60;
+
 
         const period = hours >= 12 ? 'PM' : 'AM';
         let displayHours = hours;

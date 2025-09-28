@@ -71,7 +71,6 @@ export class StatisticsPanel {
         if (!finalStatsElement) return;
 
         const aliveCyclists = Math.max(0, stats.initialCyclistCount - stats.totalCrashes);
-        const elapsedMinutes = Math.round(stats.elapsedTime / (1000 * 60));
 
         finalStatsElement.innerHTML = `
             <div class="final-results">
@@ -82,10 +81,6 @@ export class StatisticsPanel {
                 <div class="stat-item">
                     <span class="stat-label">Alive:</span>
                     <span class="stat-value">${aliveCyclists}</span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-label">Simulation Time:</span>
-                    <span class="stat-value">${elapsedMinutes} minutes</span>
                 </div>
             </div>
         `;
