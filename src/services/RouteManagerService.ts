@@ -5,6 +5,7 @@ import { RouteModel } from '../models/Route';
 import { MapUtils } from '../utils/MapUtils';
 
 export class RouteManagerService {
+    private static readonly MASTER_ROUTE_CACHE_SIZE = 20;
     private routeGenerator: RouteGenerator;
     private intersectionService: IntersectionService | null = null;
     private currentRoutes: RouteModel[] = [];
@@ -28,30 +29,30 @@ export class RouteManagerService {
             this.isGenerating = true;
             this.dispatchEvent('generation-started', { count });
 
-            if (!forceRefresh && RouteCacheService.hasEnoughRoutes(count)) {
-                console.log('📂 Loading routes from cache');
+            console.log(`🔍 Checking master cache (forceRefresh: ${forceRefresh})`);
+            if (!forceRefresh && RouteCacheService.hasMasterRouteCache()) {
+                console.log('📂 Loading routes from master cache');
                 this.currentRoutes = RouteCacheService.getRandomRoutes(count);
                 this.addIntersectionData();
+                console.log(`✅ Loaded ${this.currentRoutes.length} routes from cache for ${count} cyclists`);
                 this.dispatchEvent('generation-completed', { routes: this.currentRoutes, fromCache: true });
                 return this.currentRoutes;
             }
 
-            console.log(`🔄 Generating ${count} new routes...`);
-            this.dispatchEvent('generation-progress', { progress: 0, total: count });
+            console.log(`🔄 Generating ${RouteManagerService.MASTER_ROUTE_CACHE_SIZE} master routes...`);
+            this.dispatchEvent('generation-progress', { progress: 0, total: RouteManagerService.MASTER_ROUTE_CACHE_SIZE });
 
-            // Clear current routes before generating new ones
             this.currentRoutes = [];
 
-            const routes = await this.routeGenerator.generateMultipleRoutes(count);
+            const routes = await this.routeGenerator.generateMultipleRoutes(RouteManagerService.MASTER_ROUTE_CACHE_SIZE);
             const validRoutes = routes.filter(route => this.routeGenerator.validateRoute(route));
 
-            console.log(`✅ Generated ${validRoutes.length}/${count} valid routes`);
+            console.log(`✅ Generated ${validRoutes.length}/${RouteManagerService.MASTER_ROUTE_CACHE_SIZE} valid master routes`);
 
-            // Only save the requested count to cache
-            const routesToCache = validRoutes.slice(0, count);
-            RouteCacheService.saveRoutes(routesToCache);
+            const routesToCache = validRoutes.slice(0, RouteManagerService.MASTER_ROUTE_CACHE_SIZE);
+            RouteCacheService.saveMasterRoutes(routesToCache);
 
-            this.currentRoutes = routesToCache;
+            this.currentRoutes = RouteCacheService.getRandomRoutes(count);
             this.addIntersectionData();
 
             this.dispatchEvent('generation-completed', { routes: this.currentRoutes, fromCache: false });

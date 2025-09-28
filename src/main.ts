@@ -39,16 +39,24 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const simulationService = mapComponent.getSimulationService();
+            const crashAnimation = mapComponent.getCrashAnimation();
+            const intersectionMonitor = mapComponent.getIntersectionMonitor();
+            const crashPredictionService = mapComponent.getCrashPredictionService();
+
+            if (simulationService && crashAnimation && intersectionMonitor && crashPredictionService) {
+                simulationService.setCrashServices(crashAnimation, intersectionMonitor, crashPredictionService);
+            }
+
             new UIControls(routeManager, simulationService);
 
             console.log('🎮 UI controls initialized');
             console.log('🗺️ Route generation system ready');
 
-            routeManager.generateRoutes(5).then(routes => {
-                console.log(`📍 Initial routes generated: ${routes.length}`);
+            routeManager.generateRoutes(50).then(routes => {
+                console.log(`📍 Routes ready: ${routes.length} routes (from cache or newly generated)`);
                 window.simulation.routes = routes;
             }).catch(error => {
-                console.warn('⚠️ Initial route generation failed:', error);
+                console.warn('⚠️ Route initialization failed:', error);
             });
 
         }

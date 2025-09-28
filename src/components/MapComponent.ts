@@ -3,6 +3,9 @@ import { CAMBRIDGE_CONFIG } from '../config/constants';
 import { IntersectionService } from '../services/IntersectionService';
 import { CyclistRenderer } from './CyclistRenderer';
 import { SimulationService } from '../services/SimulationService';
+import { CrashAnimation } from './CrashAnimation';
+import { IntersectionMonitor } from '../services/IntersectionMonitor';
+import { CrashPredictionService } from '../services/CrashPredictionService';
 
 export class MapComponent {
     private map: L.Map | null = null;
@@ -10,6 +13,9 @@ export class MapComponent {
     private intersectionService: IntersectionService | null = null;
     private cyclistRenderer: CyclistRenderer | null = null;
     private simulationService: SimulationService | null = null;
+    private crashAnimation: CrashAnimation | null = null;
+    private intersectionMonitor: IntersectionMonitor | null = null;
+    private crashPredictionService: CrashPredictionService | null = null;
 
     constructor(containerId: string) {
         this.container = containerId;
@@ -149,9 +155,20 @@ export class MapComponent {
         if (!this.map) return;
 
         this.cyclistRenderer = new CyclistRenderer(this.map);
+        this.crashAnimation = new CrashAnimation(this.map);
+        this.crashPredictionService = new CrashPredictionService();
+
+        if (this.intersectionService) {
+            const intersections = this.intersectionService.getIntersections();
+            this.intersectionMonitor = new IntersectionMonitor(intersections);
+        }
+
         this.simulationService = new SimulationService(this.cyclistRenderer);
 
+        this.crashAnimation.updateCrashStyles();
+
         console.log('🚴‍♂️ Cyclist simulation system initialized');
+        console.log('💥 Crash prediction and animation system initialized');
     }
 
     public getIntersectionService(): IntersectionService | null {
@@ -164,6 +181,18 @@ export class MapComponent {
 
     public getCyclistRenderer(): CyclistRenderer | null {
         return this.cyclistRenderer;
+    }
+
+    public getCrashAnimation(): CrashAnimation | null {
+        return this.crashAnimation;
+    }
+
+    public getIntersectionMonitor(): IntersectionMonitor | null {
+        return this.intersectionMonitor;
+    }
+
+    public getCrashPredictionService(): CrashPredictionService | null {
+        return this.crashPredictionService;
     }
 
     public getMap(): L.Map | null {
@@ -182,6 +211,21 @@ export class MapComponent {
         if (this.simulationService) {
             this.simulationService.destroy();
             this.simulationService = null;
+        }
+
+        if (this.crashPredictionService) {
+            this.crashPredictionService.destroy();
+            this.crashPredictionService = null;
+        }
+
+        if (this.intersectionMonitor) {
+            this.intersectionMonitor.destroy();
+            this.intersectionMonitor = null;
+        }
+
+        if (this.crashAnimation) {
+            this.crashAnimation.destroy();
+            this.crashAnimation = null;
         }
 
         if (this.cyclistRenderer) {

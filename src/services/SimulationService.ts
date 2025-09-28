@@ -1,6 +1,9 @@
 import { Cyclist } from '../models/Cyclist';
 import { RouteModel } from '../models/Route';
 import { CyclistRenderer } from '../components/CyclistRenderer';
+import { CrashAnimation } from '../components/CrashAnimation';
+import { IntersectionMonitor } from './IntersectionMonitor';
+import { CrashPredictionService, CrashPrediction } from './CrashPredictionService';
 
 export interface SimulationStats {
     totalCyclists: number;
@@ -14,6 +17,9 @@ export interface SimulationStats {
 export class SimulationService {
     private cyclists: Cyclist[] = [];
     private cyclistRenderer: CyclistRenderer;
+    private crashAnimation: CrashAnimation | null = null;
+    private intersectionMonitor: IntersectionMonitor | null = null;
+    private crashPredictionService: CrashPredictionService | null = null;
     private animationId: number | null = null;
     private lastFrameTime: number = 0;
     private isRunning: boolean = false;
@@ -28,6 +34,17 @@ export class SimulationService {
     constructor(cyclistRenderer: CyclistRenderer) {
         this.cyclistRenderer = cyclistRenderer;
         this.setupEventListeners();
+    }
+
+    public setCrashServices(
+        crashAnimation: CrashAnimation,
+        intersectionMonitor: IntersectionMonitor,
+        crashPredictionService: CrashPredictionService
+    ): void {
+        this.crashAnimation = crashAnimation;
+        this.intersectionMonitor = intersectionMonitor;
+        this.crashPredictionService = crashPredictionService;
+        console.log('💥 Crash detection services connected to simulation');
     }
 
     private setupEventListeners(): void {
@@ -91,7 +108,8 @@ export class SimulationService {
         const maxStagger = 10 * 60 * 1000;
 
         for (let i = 0; i < cyclistCount; i++) {
-            const route = validRoutes[i % validRoutes.length];
+            const randomIndex = Math.floor(Math.random() * validRoutes.length);
+            const route = validRoutes[randomIndex];
             const staggerDelay = (i / cyclistCount) * maxStagger;
 
             const cyclist = Cyclist.createFromRoute(route, i, currentSimTime);
@@ -101,7 +119,7 @@ export class SimulationService {
             this.cyclistRenderer.addCyclist(cyclist);
         }
 
-        console.log(`👥 Created ${this.cyclists.length} cyclists with staggered departures`);
+        console.log(`👥 Created ${this.cyclists.length} cyclists with randomly distributed routes from ${validRoutes.length} available routes`);
     }
 
     private startAnimationLoop(): void {
@@ -138,6 +156,8 @@ export class SimulationService {
         const newSimTime = currentSimTime + acceleratedDelta;
 
         this.updateCyclists(newSimTime, acceleratedDelta);
+        this.updateIntersectionMonitoring(newSimTime);
+        this.checkForCrashes(newSimTime);
         this.updateGlobalState(newSimTime);
         this.cyclistRenderer.updateAll(this.getActiveCyclists());
 
@@ -164,6 +184,87 @@ export class SimulationService {
 
         cyclistsToRemove.forEach(cyclistId => {
             this.removeCyclist(cyclistId);
+        });
+    }
+
+    private updateIntersectionMonitoring(currentTime: number): void {
+        if (!this.intersectionMonitor) return;
+
+        const activeCyclists = this.getActiveCyclists();
+        this.intersectionMonitor.updateCyclistPositions(activeCyclists, currentTime);
+    }
+
+    private checkForCrashes(currentTime: number): void {
+        if (!this.crashPredictionService || !this.intersectionMonitor || !this.crashAnimation) {
+            return;
+        }
+
+        const activeCyclists = this.getActiveCyclists();
+        const weather = window.simulation?.weather || 'sunny';
+
+        activeCyclists.forEach(cyclist => {
+            const intersectionId = this.intersectionMonitor!.getIntersectionForCyclist(cyclist.id);
+            if (!intersectionId) return;
+
+            const intersectionState = this.intersectionMonitor!.getIntersectionState(intersectionId);
+            if (!intersectionState) return;
+
+            const intersection = {
+                id: intersectionId,
+                location: cyclist.position,
+                type: 'major' as const,
+                trafficDensity: intersectionState.trafficDensity
+            };
+
+            try {
+                const prediction = this.crashPredictionService!.evaluateCrashRisk(
+                    cyclist,
+                    intersection,
+                    currentTime,
+                    weather,
+                    intersectionState.cyclists.size
+                );
+
+                console.log('🔍 prediction:', prediction);
+
+                if (prediction.shouldCrash) {
+                    this.handleCrash(cyclist, intersectionId, prediction);
+                }
+            } catch (error) {
+                console.warn(`⚠️ Crash prediction failed for cyclist ${cyclist.id}:`, error);
+            }
+        });
+    }
+
+    private handleCrash(cyclist: Cyclist, intersectionId: string, prediction: CrashPrediction): void {
+        if (!this.crashAnimation) return;
+
+        cyclist.crash();
+
+        this.crashAnimation.createCrashAnimation(
+            cyclist.position,
+            cyclist.id,
+            intersectionId,
+            {
+                duration: 4000,
+                size: 35,
+                color: '#ff4444',
+                fadeOut: true,
+                sound: true
+            }
+        );
+
+        this.intersectionMonitor?.clearCyclist(cyclist.id);
+
+        console.log(`💥 Crash occurred: Cyclist ${cyclist.id} at intersection ${intersectionId}`, {
+            probability: prediction.probability,
+            factors: prediction.factors
+        });
+
+        this.dispatchEvent('cyclist-crashed', {
+            cyclist: cyclist.getState(),
+            intersectionId,
+            prediction
         });
     }
 
@@ -231,6 +332,14 @@ export class SimulationService {
     public resetSimulation(): void {
         this.stopSimulation();
         this.clearCyclists();
+
+        if (this.intersectionMonitor) {
+            this.intersectionMonitor.reset();
+        }
+
+        if (this.crashAnimation) {
+            this.crashAnimation.clearAllCrashes();
+        }
 
         if (window.simulation) {
             window.simulation = {

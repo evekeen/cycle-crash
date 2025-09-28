@@ -1,5 +1,6 @@
 import L from 'leaflet';
 import { Intersection } from '../types';
+import { loadCambridgeIntersections } from '../data/intersectionData';
 
 export class IntersectionService {
     private map: L.Map;
@@ -13,7 +14,18 @@ export class IntersectionService {
     }
 
     private initializeCambridgeIntersections(): void {
-        this.intersections = [
+        try {
+            this.intersections = loadCambridgeIntersections();
+            console.log(`📍 Loaded ${this.intersections.length} real Cambridge intersections from official GIS data`);
+        } catch (error) {
+            console.error('❌ Failed to load Cambridge intersections data:', error);
+            console.log('🔄 Falling back to sample intersections');
+            this.intersections = this.createFallbackIntersections();
+        }
+    }
+
+    private createFallbackIntersections(): Intersection[] {
+        return [
             {
                 id: 'harvard-square',
                 location: L.latLng(42.3737, -71.1190),
@@ -43,40 +55,8 @@ export class IntersectionService {
                 location: L.latLng(42.3967, -71.1222),
                 type: 'major',
                 trafficDensity: 0.75
-            },
-            {
-                id: 'mass-ave-harvard',
-                location: L.latLng(42.3736, -71.1202),
-                type: 'medium',
-                trafficDensity: 0.6
-            },
-            {
-                id: 'mass-ave-central',
-                location: L.latLng(42.3656, -71.1040),
-                type: 'medium',
-                trafficDensity: 0.65
-            },
-            {
-                id: 'broadway-kendall',
-                location: L.latLng(42.3615, -71.0855),
-                type: 'medium',
-                trafficDensity: 0.7
-            },
-            {
-                id: 'cambridge-st-lechmere',
-                location: L.latLng(42.3707, -71.0761),
-                type: 'medium',
-                trafficDensity: 0.6
-            },
-            {
-                id: 'memorial-drive-river',
-                location: L.latLng(42.3612, -71.1167),
-                type: 'minor',
-                trafficDensity: 0.4
             }
         ];
-
-        console.log(`📍 Initialized ${this.intersections.length} Cambridge intersections`);
     }
 
     public displayIntersections(): void {

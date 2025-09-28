@@ -17,6 +17,7 @@ export interface CacheStats {
 
 export class RouteCacheService {
     private static readonly CACHE_KEY = 'cambridge_routes_cache';
+    private static readonly MASTER_CACHE_KEY = 'cambridge_master_routes_cache';
     private static readonly MAX_ROUTES = 100;
     private static readonly CACHE_EXPIRY_DAYS = 7;
     private static readonly STORAGE_SIZE_LIMIT = 5 * 1024 * 1024; // 5MB
@@ -134,19 +135,42 @@ export class RouteCacheService {
     }
 
     public static getRandomRoutes(count: number): RouteModel[] {
-        const allRoutes = this.loadAllRoutes();
+        const masterRoutes = this.loadMasterRoutes();
 
-        if (allRoutes.length <= count) {
-            return allRoutes;
+        if (masterRoutes.length === 0) {
+            console.warn('⚠️ No master routes available, falling back to regular cache');
+            const allRoutes = this.loadAllRoutes();
+            if (allRoutes.length <= count) {
+                return allRoutes;
+            }
+            const shuffled = [...allRoutes].sort(() => Math.random() - 0.5);
+            return shuffled.slice(0, count);
         }
 
-        const shuffled = [...allRoutes].sort(() => Math.random() - 0.5);
-        return shuffled.slice(0, count);
+        console.log(`🎲 Randomly selecting ${count} routes from ${masterRoutes.length} master routes`);
+        const routes: RouteModel[] = [];
+        for (let i = 0; i < count; i++) {
+            const randomIndex = Math.floor(Math.random() * masterRoutes.length);
+            routes.push(masterRoutes[randomIndex]);
+        }
+
+        console.log(`✅ Selected ${routes.length} random routes for distribution`);
+        return routes;
+    }
+
+    public static getRandomRoute(): RouteModel | null {
+        const masterRoutes = this.loadMasterRoutes();
+        if (masterRoutes.length === 0) {
+            return null;
+        }
+        const randomIndex = Math.floor(Math.random() * masterRoutes.length);
+        return masterRoutes[randomIndex];
     }
 
     public static clearCache(): void {
         try {
             localStorage.removeItem(this.CACHE_KEY);
+            localStorage.removeItem(this.MASTER_CACHE_KEY);
             console.log('🗑️ Route cache cleared');
         } catch (error) {
             console.error('❌ Failed to clear cache:', error);
@@ -215,6 +239,70 @@ export class RouteCacheService {
     public static hasEnoughRoutes(requiredCount: number): boolean {
         const stats = this.getCacheStats();
         return stats.totalRoutes >= requiredCount;
+    }
+
+    public static hasMasterRouteCache(): boolean {
+        const masterRoutes = this.loadMasterRoutes();
+        const hasEnough = masterRoutes.length > 0;
+        console.log(`🔍 Cache check: ${masterRoutes.length} routes found, minimum needed: 1, sufficient: ${hasEnough}`);
+        return hasEnough;
+    }
+
+    public static saveMasterRoutes(routes: RouteModel[]): void {
+        try {
+            const masterCache: Record<string, CacheEntry> = {};
+
+            routes.forEach(route => {
+                const cacheEntry: CacheEntry = {
+                    route: route.toJSON(),
+                    timestamp: Date.now(),
+                    accessCount: 0,
+                    lastAccessed: Date.now()
+                };
+                masterCache[route.id] = cacheEntry;
+            });
+
+            const cacheString = JSON.stringify(masterCache);
+            localStorage.setItem(this.MASTER_CACHE_KEY, cacheString);
+
+            console.log(`💾 Cached ${routes.length} master routes`);
+        } catch (error) {
+            console.error('❌ Failed to cache master routes:', error);
+        }
+    }
+
+    public static loadMasterRoutes(): RouteModel[] {
+        try {
+            const cacheString = localStorage.getItem(this.MASTER_CACHE_KEY);
+            if (!cacheString) {
+                console.log('📂 No master cache found in localStorage');
+                return [];
+            }
+
+            const cache = JSON.parse(cacheString);
+            const routes: RouteModel[] = [];
+            let validationErrors = 0;
+
+            Object.entries(cache).forEach(([routeId, entry]) => {
+                try {
+                    const route = RouteModel.fromJSON((entry as CacheEntry).route);
+                    routes.push(route);
+                } catch (error) {
+                    console.warn(`⚠️ Failed to load master route ${routeId}:`, error);
+                    validationErrors++;
+                }
+            });
+
+            console.log(`📂 Master cache found: ${Object.keys(cache).length} entries, ${routes.length} loaded successfully`);
+            if (validationErrors > 0) {
+                console.warn(`⚠️ ${validationErrors} routes failed to load from master cache`);
+            }
+
+            return routes;
+        } catch (error) {
+            console.error('❌ Failed to load master routes from cache:', error);
+            return [];
+        }
     }
 
     public static needsRefresh(): boolean {
