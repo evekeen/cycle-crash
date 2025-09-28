@@ -141,8 +141,8 @@ export class UIControls {
     }
 
     private updateCyclistCount(count: number): void {
-        if (count < 5 || count > 100) {
-            console.warn('⚠️ Cyclist count must be between 5 and 100');
+        if (count < 100 || count > 1000) {
+            console.warn('⚠️ Cyclist count must be between 100 and 1000');
             return;
         }
 
@@ -291,7 +291,9 @@ export class UIControls {
         if (!this.elements['simulation-time']) return;
 
         const displayTimeMultiplier = 10;
-        const acceleratedTimeMs = timeMs * displayTimeMultiplier;
+        const startTime = 6 * 60 * 60 * 1000; // 6 AM in milliseconds
+        const elapsedTime = timeMs - startTime;
+        const acceleratedTimeMs = elapsedTime * displayTimeMultiplier + startTime;
         const hours = Math.floor(acceleratedTimeMs / (1000 * 60 * 60)) % 24;
         const minutes = Math.floor(acceleratedTimeMs / (1000 * 60)) % 60;
 
@@ -366,7 +368,7 @@ export class UIControls {
     public getControlValues() {
         return {
             weather: (this.elements['weather-select'] as HTMLSelectElement)?.value || 'sunny',
-            cyclistCount: parseInt((this.elements['cyclist-count'] as HTMLInputElement)?.value || '50'),
+            cyclistCount: parseInt((this.elements['cyclist-count'] as HTMLInputElement)?.value || '500'),
             speed: parseFloat((this.elements['speed-slider'] as HTMLInputElement)?.value || '2')
         };
     }

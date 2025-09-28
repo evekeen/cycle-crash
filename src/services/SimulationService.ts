@@ -110,7 +110,7 @@ export class SimulationService {
         }
 
         const currentSimTime = window.simulation?.currentTime || 6 * 60 * 60 * 1000;
-        const maxStagger = 10 * 60 * 1000;
+        const maxStagger = (18 * 60 * 60 * 1000) / 10; // 1.8 hours real time (displays as 18 hours with 10x multiplier)
 
         for (let i = 0; i < cyclistCount; i++) {
             const randomIndex = Math.floor(Math.random() * validRoutes.length);
@@ -189,9 +189,8 @@ export class SimulationService {
             }
         });
 
-        // Immediately remove cyclists
+        // Remove cyclists from renderer only (keep in array for stats)
         cyclistsToRemove.forEach(cyclistId => {
-            this.removeCyclist(cyclistId);
             this.cyclistRenderer.removeCyclist(cyclistId);
         });
     }
@@ -405,7 +404,7 @@ export class SimulationService {
     }
 
     public getStats(): SimulationStats {
-        const totalCyclists = this.cyclists.length;
+        const totalCyclists = this.initialCyclistCount;
         const activeCyclists = this.getActiveCyclists().length;
         const completedCyclists = this.cyclists.filter(c => c.status === 'completed').length;
         const crashedCyclists = this.cyclists.filter(c => c.status === 'crashed').length;
