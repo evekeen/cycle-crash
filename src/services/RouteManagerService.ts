@@ -10,7 +10,7 @@ export class RouteManagerService {
     private currentRoutes: RouteModel[] = [];
     private isGenerating: boolean = false;
 
-    constructor(apiKey?: string) {
+    constructor(apiKey: string) {
         this.routeGenerator = new RouteGenerator(apiKey);
     }
 
@@ -39,14 +39,19 @@ export class RouteManagerService {
             console.log(`🔄 Generating ${count} new routes...`);
             this.dispatchEvent('generation-progress', { progress: 0, total: count });
 
+            // Clear current routes before generating new ones
+            this.currentRoutes = [];
+
             const routes = await this.routeGenerator.generateMultipleRoutes(count);
             const validRoutes = routes.filter(route => this.routeGenerator.validateRoute(route));
 
             console.log(`✅ Generated ${validRoutes.length}/${count} valid routes`);
 
-            RouteCacheService.saveRoutes(validRoutes);
+            // Only save the requested count to cache
+            const routesToCache = validRoutes.slice(0, count);
+            RouteCacheService.saveRoutes(routesToCache);
 
-            this.currentRoutes = validRoutes;
+            this.currentRoutes = routesToCache;
             this.addIntersectionData();
 
             this.dispatchEvent('generation-completed', { routes: this.currentRoutes, fromCache: false });

@@ -8,12 +8,9 @@ import { ErrorHandlingService, APIErrorType } from './ErrorHandlingService';
 
 export class RouteGenerator {
     private orsClient: any;
-    private apiKey: string;
     private isOnline: boolean = true;
 
-    constructor(apiKey?: string) {
-        this.apiKey = apiKey || this.getDefaultApiKey();
-
+    constructor(private apiKey: string) {
         this.orsClient = new Openrouteservice.Directions({
             api_key: this.apiKey
         });
@@ -23,19 +20,6 @@ export class RouteGenerator {
         } else {
             console.warn('⚠️ Using fallback API key - may have limited requests');
         }
-    }
-
-    private getDefaultApiKey(): string {
-        return localStorage.getItem('ors_api_key') || 'eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjFkYzhiYWY1YjI4MDQ5OTdiMTEyZTQ4NTQwNjI5ZjFkIiwiaCI6Im11cm11cjY0In0=';
-    }
-
-    public setApiKey(apiKey: string): void {
-        this.apiKey = apiKey;
-        localStorage.setItem('ors_api_key', apiKey);
-
-        this.orsClient = new Openrouteservice.Directions({
-            api_key: this.apiKey
-        });
     }
 
     public async generateRoute(
@@ -108,20 +92,67 @@ export class RouteGenerator {
                 avoid_features: options?.avoidHighways ? ['highways'] : [],
                 avoid_borders: 'controlled'
             },
-            extra_info: ['surface', 'steepness'],
-            geometry_simplify: true
+            extra_info: ['surface', 'steepness']
         };
 
+        console.log('🔍 DEBUG: Route Request Details:', {
+            startCoords: [start.lat, start.lng],
+            endCoords: [end.lat, end.lng],
+            profile: profile,
+            requestOptions: requestOptions,
+            apiKeyLength: this.apiKey?.length || 0,
+            apiKeyPrefix: this.apiKey?.substring(0, 15) + '...',
+            clientType: typeof this.orsClient,
+            isOnline: this.isOnline
+        });
+
         return new Promise((resolve, reject) => {
+            console.log('🔍 DEBUG: Making ORS API call...');
+
             this.orsClient.calculate(requestOptions)
                 .then((response: any) => {
+                    console.log('🔍 DEBUG: ORS API Response received:', {
+                        hasFeatures: !!(response?.features),
+                        featuresLength: response?.features?.length || 0,
+                        responseKeys: Object.keys(response || {}),
+                        responseType: typeof response
+                    });
+
                     if (response.features && response.features.length > 0) {
+                        console.log('✅ DEBUG: Valid route response, resolving');
                         resolve(response);
                     } else {
+                        console.warn('⚠️ DEBUG: No route features found in response');
                         reject(new Error('No route found'));
                     }
                 })
                 .catch((error: any) => {
+                    console.error('🔍 DEBUG: ORS API Error - Full Error Object:', error);
+                    console.error('🔍 DEBUG: Error Type:', error.constructor.name);
+                    console.error('🔍 DEBUG: Error Message:', error.message);
+                    console.error('🔍 DEBUG: Error Stack:', error.stack);
+                    console.error('🔍 DEBUG: Error Keys:', Object.keys(error));
+
+                    // Check for different error response formats
+                    if (error.response) {
+                        console.error('🔍 DEBUG: error.response:', error.response);
+                    }
+
+                    if (error.request) {
+                        console.error('🔍 DEBUG: error.request:', error.request);
+                    }
+
+                    if (error.config) {
+                        console.error('🔍 DEBUG: error.config:', error.config);
+                    }
+
+                    // Log additional properties that might exist
+                    ['status', 'statusCode', 'code', 'errno', 'syscall', 'hostname'].forEach(prop => {
+                        if (error[prop] !== undefined) {
+                            console.error(`🔍 DEBUG: error.${prop}:`, error[prop]);
+                        }
+                    });
+
                     reject(error);
                 });
         });

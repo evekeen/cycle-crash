@@ -29,7 +29,7 @@ export interface RetryConfig {
 
 export class ErrorHandlingService {
     private static readonly DEFAULT_RETRY_CONFIG: RetryConfig = {
-        maxRetries: 5,
+        maxRetries: 2,
         baseDelay: 2000,
         maxDelay: 32000,
         backoffMultiplier: 2,
@@ -40,12 +40,32 @@ export class ErrorHandlingService {
     private static lastRetryTime = new Map<string, number>();
 
     public static parseAPIError(error: any): APIError {
+        console.log('🔍 DEBUG: ErrorHandlingService parsing error:', {
+            error: error,
+            errorType: typeof error,
+            errorConstructor: error?.constructor?.name,
+            errorKeys: error ? Object.keys(error) : [],
+            message: error?.message,
+            status: error?.status,
+            statusCode: error?.statusCode,
+            response: error?.response,
+            request: error?.request,
+            stack: error?.stack
+        });
+
         if (!error) {
             return this.createError(APIErrorType.UNKNOWN, 'Unknown error occurred');
         }
 
         const statusCode = error.status || error.statusCode || error.response?.status;
         const message = error.message || error.response?.data?.message || 'Unknown error';
+
+        console.log('🔍 DEBUG: Extracted error info:', {
+            statusCode,
+            message,
+            hasResponse: !!error.response,
+            hasRequest: !!error.request
+        });
 
         switch (statusCode) {
             case 429:
@@ -95,7 +115,14 @@ export class ErrorHandlingService {
                 };
 
             default:
-                if (message.toLowerCase().includes('network') || message.toLowerCase().includes('timeout')) {
+                console.log('🔍 DEBUG: Checking message patterns for:', message);
+
+                if (message.toLowerCase().includes('failed to fetch') ||
+                    message.toLowerCase().includes('network') ||
+                    message.toLowerCase().includes('timeout') ||
+                    message.toLowerCase().includes('connection') ||
+                    error.name === 'TypeError' && message.toLowerCase().includes('fetch')) {
+                    console.log('🔍 DEBUG: Classified as NETWORK_ERROR');
                     return {
                         type: APIErrorType.NETWORK_ERROR,
                         message: 'Network connection failed',
@@ -106,6 +133,7 @@ export class ErrorHandlingService {
                 }
 
                 if (message.toLowerCase().includes('quota')) {
+                    console.log('🔍 DEBUG: Classified as QUOTA_EXCEEDED');
                     return {
                         type: APIErrorType.QUOTA_EXCEEDED,
                         message: 'API quota exceeded',
@@ -115,6 +143,7 @@ export class ErrorHandlingService {
                     };
                 }
 
+                console.log('🔍 DEBUG: Classified as UNKNOWN error');
                 return this.createError(APIErrorType.UNKNOWN, message);
         }
     }

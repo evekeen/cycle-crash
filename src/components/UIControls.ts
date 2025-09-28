@@ -227,7 +227,16 @@ export class UIControls {
         const cyclistCount = window.simulation.cyclistCount;
 
         try {
-            await this.routeManager.regenerateRoutes(cyclistCount);
+            const routes = await this.routeManager.regenerateRoutes(cyclistCount);
+
+            // Update simulation state with new routes
+            window.simulation = {
+                ...window.simulation,
+                routes: routes,
+                cyclists: [] // Clear existing cyclists when routes change
+            };
+
+            console.log(`✅ Routes regenerated: ${routes.length} routes for ${cyclistCount} cyclists`);
         } catch (error: any) {
             console.error('❌ Failed to regenerate routes:', error);
             this.errorDisplay.showError('Failed to regenerate routes. Using cached routes instead.');

@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (map) {
             console.log('🗺️ Map successfully initialized and centered on Cambridge, MA');
 
-            routeManager = new RouteManagerService();
+            routeManager = new RouteManagerService(import.meta.env.VITE_ORS_API_KEY);
 
             const intersectionService = mapComponent.getIntersectionService();
             if (intersectionService) {
