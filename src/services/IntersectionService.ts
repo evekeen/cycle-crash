@@ -76,9 +76,9 @@ export class IntersectionService {
             radius: radius,
             fillColor: color,
             color: this.getDarkerColor(color),
-            weight: 3,
-            opacity: 0.8,
-            fillOpacity: 0.6,
+            weight: 1,
+            opacity: 0.3,
+            fillOpacity: 0.15,
             className: 'intersection-marker'
         });
 
@@ -101,10 +101,10 @@ export class IntersectionService {
 
     private getIntersectionRadius(intersection: Intersection): number {
         switch (intersection.type) {
-            case 'major': return 12;
-            case 'medium': return 8;
-            case 'minor': return 6;
-            default: return 8;
+            case 'major': return 8;
+            case 'medium': return 6;
+            case 'minor': return 4;
+            default: return 6;
         }
     }
 
