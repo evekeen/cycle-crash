@@ -4,6 +4,7 @@ import { RouteModel } from '../models/Route';
 import { MapUtils } from '../utils/MapUtils';
 import { CAMBRIDGE_CONFIG } from '../config/constants';
 import { RouteGenerationOptions } from '../types';
+import { ErrorHandlingService, APIErrorType } from './ErrorHandlingService';
 
 export class RouteGenerator {
     private orsClient: any;
@@ -42,18 +43,29 @@ export class RouteGenerator {
         endPoint?: L.LatLng,
         options?: RouteGenerationOptions
     ): Promise<RouteModel> {
+        const start = startPoint || this.generateRandomStart();
+        const end = endPoint || this.generateRandomEnd(start);
+
+        console.log(`🗺️ Generating route from ${MapUtils.formatCoordinates(start)} to ${MapUtils.formatCoordinates(end)}`);
+
+        if (!this.isOnline) {
+            console.log('📱 Offline mode - using fallback route');
+            return RouteModel.createFallbackRoute(start, end);
+        }
+
+        const operationId = `route_${start.lat}_${start.lng}_to_${end.lat}_${end.lng}`;
+
         try {
-            const start = startPoint || this.generateRandomStart();
-            const end = endPoint || this.generateRandomEnd(start);
+            const routeData = await ErrorHandlingService.executeWithRetry(
+                () => this.requestRoute(start, end, options),
+                operationId,
+                {
+                    maxRetries: 3,
+                    baseDelay: 2000,
+                    maxDelay: 16000
+                }
+            );
 
-            console.log(`🗺️ Generating route from ${MapUtils.formatCoordinates(start)} to ${MapUtils.formatCoordinates(end)}`);
-
-            if (!this.isOnline) {
-                console.log('📱 Offline mode - using fallback route');
-                return RouteModel.createFallbackRoute(start, end);
-            }
-
-            const routeData = await this.requestRoute(start, end, options);
             const route = RouteModel.fromGeoJSON(routeData, start, end);
 
             if (!route.isValid()) {
@@ -64,16 +76,19 @@ export class RouteGenerator {
             console.log(`✅ Route generated: ${MapUtils.formatDistance(route.distance)}, ${Math.round(route.duration / 60)}min`);
             return route;
 
-        } catch (error: any) {
-            console.error('❌ Route generation failed:', error);
+        } catch (apiError: any) {
+            console.error('❌ Route generation failed after retries:', apiError);
 
-            if (error.message?.includes('rate limit') || error.message?.includes('quota')) {
+            if (apiError.type === APIErrorType.RATE_LIMIT || apiError.type === APIErrorType.QUOTA_EXCEEDED) {
                 this.isOnline = false;
-                console.log('🚫 API rate limit reached - switching to offline mode');
+                console.log('🚫 API limit reached - switching to offline mode');
             }
 
-            const start = startPoint || this.generateRandomStart();
-            const end = endPoint || this.generateRandomEnd(start);
+            if (apiError.type === APIErrorType.AUTHENTICATION) {
+                console.error('🔑 API authentication failed - check API key');
+                this.isOnline = false;
+            }
+
             return RouteModel.createFallbackRoute(start, end);
         }
     }
@@ -134,7 +149,7 @@ export class RouteGenerator {
 
     public async generateMultipleRoutes(count: number): Promise<RouteModel[]> {
         const routes: RouteModel[] = [];
-        const batchSize = 5;
+        const batchSize = this.isOnline ? 3 : 10; // Smaller batches when using API
 
         console.log(`🔄 Generating ${count} routes...`);
 
@@ -147,18 +162,33 @@ export class RouteGenerator {
             }
 
             try {
-                const batchRoutes = await Promise.all(batchPromises);
-                routes.push(...batchRoutes);
+                // Use allSettled to handle individual route failures gracefully
+                const batchResults = await Promise.allSettled(batchPromises);
+
+                batchResults.forEach((result, index) => {
+                    if (result.status === 'fulfilled') {
+                        routes.push(result.value);
+                    } else {
+                        console.warn(`⚠️ Route ${i + index + 1} failed:`, result.reason);
+                        // Create fallback route
+                        const start = this.generateRandomStart();
+                        const end = this.generateRandomEnd(start);
+                        routes.push(RouteModel.createFallbackRoute(start, end));
+                    }
+                });
 
                 console.log(`📊 Generated ${routes.length}/${count} routes`);
 
-                if (i + batchSize < count) {
-                    await this.delay(1000);
+                // Add delay between batches to respect rate limits
+                if (i + batchSize < count && this.isOnline) {
+                    const delay = this.isOnline ? 2000 : 100;
+                    await this.delay(delay);
                 }
 
             } catch (error) {
                 console.error('❌ Batch route generation failed:', error);
 
+                // Generate fallback routes for remaining batch
                 for (let j = 0; j < batchCount; j++) {
                     const start = this.generateRandomStart();
                     const end = this.generateRandomEnd(start);
@@ -167,7 +197,7 @@ export class RouteGenerator {
             }
         }
 
-        console.log(`✅ Route generation complete: ${routes.length} routes`);
+        console.log(`✅ Route generation complete: ${routes.length} routes (${routes.filter(r => r.id.startsWith('route_')).length} from API, ${routes.filter(r => r.id.startsWith('fallback_')).length} fallback)`);
         return routes;
     }
 

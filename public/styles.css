@@ -416,6 +416,165 @@ input[type="range"]::-webkit-slider-thumb {
     color: #4A90E2;
 }
 
+/* Error Notifications */
+.error-notifications {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 2500;
+    max-width: 400px;
+    width: 100%;
+}
+
+.notification {
+    background: white;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    border-left: 4px solid #ccc;
+    position: relative;
+    transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    font-family: 'Comic Sans MS', 'Trebuchet MS', sans-serif;
+    backdrop-filter: blur(10px);
+}
+
+.notification-error {
+    border-left-color: #FF6B6B;
+    background: linear-gradient(135deg, #fff5f5, #ffffff);
+}
+
+.notification-warning {
+    border-left-color: #FFD93D;
+    background: linear-gradient(135deg, #fffbf0, #ffffff);
+}
+
+.notification-info {
+    border-left-color: #87CEEB;
+    background: linear-gradient(135deg, #f0f8ff, #ffffff);
+}
+
+.notification-success {
+    border-left-color: #6BCF7F;
+    background: linear-gradient(135deg, #f0fff4, #ffffff);
+}
+
+.notification-message {
+    color: #2C3E50;
+    font-weight: bold;
+    margin-bottom: 8px;
+    line-height: 1.4;
+}
+
+.notification-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.notification-action-btn {
+    background: linear-gradient(135deg, #4A90E2, #357ABD);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.9em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-family: inherit;
+}
+
+.notification-action-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(74, 144, 226, 0.3);
+}
+
+.notification-close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: none;
+    border: none;
+    font-size: 20px;
+    color: #666;
+    cursor: pointer;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: all 0.3s ease;
+}
+
+.notification-close:hover {
+    background: rgba(0, 0, 0, 0.1);
+    color: #333;
+}
+
+/* Notification Animations */
+@keyframes slideInRight {
+    from {
+        opacity: 0;
+        transform: translateX(100%);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes slideOutRight {
+    from {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateX(100%);
+    }
+}
+
+.notification {
+    animation: slideInRight 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+/* Error-specific styling for buttons */
+.notification-error .notification-action-btn {
+    background: linear-gradient(135deg, #FF6B6B, #E74C3C);
+}
+
+.notification-warning .notification-action-btn {
+    background: linear-gradient(135deg, #FFD93D, #F39C12);
+}
+
+.notification-success .notification-action-btn {
+    background: linear-gradient(135deg, #6BCF7F, #27AE60);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .error-notifications {
+        top: 10px;
+        right: 10px;
+        left: 10px;
+        max-width: none;
+    }
+
+    .notification {
+        padding: 12px;
+    }
+
+    .notification-actions {
+        flex-direction: column;
+    }
+
+    .notification-action-btn {
+        width: 100%;
+    }
+}
+
 /* Loading Animation */
 @keyframes pulse {
     0%, 100% {

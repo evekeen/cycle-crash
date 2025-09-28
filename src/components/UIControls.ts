@@ -1,11 +1,14 @@
 import { RouteManagerService } from '../services/RouteManagerService';
+import { ErrorDisplay } from './ErrorDisplay';
 
 export class UIControls {
     private routeManager: RouteManagerService;
     private elements: { [key: string]: HTMLElement } = {};
+    private errorDisplay: ErrorDisplay;
 
     constructor(routeManager: RouteManagerService) {
         this.routeManager = routeManager;
+        this.errorDisplay = new ErrorDisplay();
         this.initializeElements();
         this.setupEventListeners();
         this.setupRouteManagerListeners();
@@ -169,10 +172,13 @@ export class UIControls {
                 routes: routes
             };
 
-        } catch (error) {
+            this.errorDisplay.showSuccess(`Simulation started with ${routes.length} routes!`);
+
+        } catch (error: any) {
             console.error('❌ Failed to start simulation:', error);
             this.setButtonState('start-btn', true);
             this.setButtonState('pause-btn', false);
+            this.errorDisplay.showError('Failed to start simulation. Please try again.');
         }
     }
 
@@ -222,8 +228,9 @@ export class UIControls {
 
         try {
             await this.routeManager.regenerateRoutes(cyclistCount);
-        } catch (error) {
+        } catch (error: any) {
             console.error('❌ Failed to regenerate routes:', error);
+            this.errorDisplay.showError('Failed to regenerate routes. Using cached routes instead.');
         }
     }
 
@@ -317,5 +324,7 @@ export class UIControls {
         RouteManagerService.removeEventListener('generation-completed', this.onRouteGenerationCompleted);
         RouteManagerService.removeEventListener('generation-error', this.onRouteGenerationError);
         RouteManagerService.removeEventListener('generation-finished', this.onRouteGenerationFinished);
+
+        this.errorDisplay.destroy();
     }
 }
