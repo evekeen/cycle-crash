@@ -140,7 +140,8 @@ export class SimulationService {
             const deltaTime = currentTime - this.lastFrameTime;
 
             if (deltaTime >= this.FRAME_INTERVAL) {
-                this.updateSimulation(deltaTime);
+                const clampedDelta = Math.min(deltaTime, this.FRAME_INTERVAL * 2);
+                this.updateSimulation(clampedDelta);
                 this.lastFrameTime = currentTime;
             }
 

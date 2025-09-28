@@ -339,7 +339,7 @@ export class UIControls {
             this.elements['regenerate-routes-btn'].textContent = 'Generation Failed';
             setTimeout(() => {
                 if (this.elements['regenerate-routes-btn']) {
-                    this.elements['regenerate-routes-btn'].textContent = 'Regenerate Routes';
+                    this.elements['regenerate-routes-btn'].textContent = 'ROUTES';
                 }
             }, 2000);
         }
@@ -349,7 +349,7 @@ export class UIControls {
         this.setButtonState('regenerate-routes-btn', true);
 
         if (this.elements['regenerate-routes-btn']) {
-            this.elements['regenerate-routes-btn'].textContent = 'Regenerate Routes';
+            this.elements['regenerate-routes-btn'].textContent = 'ROUTES';
             this.elements['regenerate-routes-btn'].classList.remove('loading');
         }
     }

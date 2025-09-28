@@ -90,13 +90,13 @@ export class IntersectionService {
     }
 
     private getIntersectionColor(intersection: Intersection): string {
-        if (intersection.trafficDensity > 0.8) {
-            return '#FF0066'; // High danger: Neon magenta
-        } else if (intersection.trafficDensity > 0.6) {
-            return '#FFAA00'; // Medium danger: Neon orange
-        } else {
-            return '#00FFCC'; // Low danger: Neon cyan
-        }
+      if (intersection.trafficDensity > 0.8) {
+        return '#FF6B6B';
+      } else if (intersection.trafficDensity > 0.6) {
+          return '#FFD93D';
+      } else {
+          return '#6BCF7F';
+      }
     }
 
     private getIntersectionRadius(intersection: Intersection): number {
