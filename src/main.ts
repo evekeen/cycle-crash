@@ -2,6 +2,7 @@ import { SimulationState } from './types';
 import { MapComponent } from './components/MapComponent';
 import { RouteManagerService } from './services/RouteManagerService';
 import { UIControls } from './components/UIControls';
+import { StatisticsPanel } from './components/StatisticsPanel';
 
 console.log('🚴‍♂️ Cambridge Bicycle Crash Simulation Starting...');
 
@@ -48,6 +49,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             new UIControls(routeManager, simulationService);
+
+            if (simulationService) {
+                new StatisticsPanel(simulationService);
+                console.log('📊 Statistics panel initialized');
+            }
 
             console.log('🎮 UI controls initialized');
             console.log('🗺️ Route generation system ready');

@@ -10,6 +10,8 @@ export interface SimulationStats {
     activeCyclists: number;
     completedCyclists: number;
     crashedCyclists: number;
+    totalCrashes: number;
+    initialCyclistCount: number;
     elapsedTime: number;
     simulatedTime: number;
 }
@@ -28,6 +30,8 @@ export class SimulationService {
     private readonly TARGET_FPS = 30;
     private readonly FRAME_INTERVAL = 1000 / this.TARGET_FPS;
     private readonly TIME_ACCELERATION = 60;
+    private totalCrashes: number = 0;
+    private initialCyclistCount: number = 0;
 
     private listeners: Map<string, Function[]> = new Map();
 
@@ -85,6 +89,7 @@ export class SimulationService {
 
         console.log(`🚴‍♂️ Starting simulation with ${cyclistCount} cyclists on ${routes.length} routes`);
 
+        this.initialCyclistCount = cyclistCount;
         this.createCyclists(routes, cyclistCount);
         this.isRunning = true;
         this.isPaused = false;
@@ -240,6 +245,7 @@ export class SimulationService {
         if (!this.crashAnimation) return;
 
         cyclist.crash();
+        this.totalCrashes++;
 
         this.crashAnimation.createCrashAnimation(
             cyclist.position,
@@ -332,6 +338,8 @@ export class SimulationService {
     public resetSimulation(): void {
         this.stopSimulation();
         this.clearCyclists();
+        this.totalCrashes = 0;
+        this.initialCyclistCount = 0;
 
         if (this.intersectionMonitor) {
             this.intersectionMonitor.reset();
@@ -391,6 +399,8 @@ export class SimulationService {
             activeCyclists,
             completedCyclists,
             crashedCyclists,
+            totalCrashes: this.totalCrashes,
+            initialCyclistCount: this.initialCyclistCount,
             elapsedTime: elapsedTime / this.TIME_ACCELERATION,
             simulatedTime: elapsedTime
         };
