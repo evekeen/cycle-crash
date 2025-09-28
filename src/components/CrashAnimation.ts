@@ -36,6 +36,7 @@ export class CrashAnimation {
     constructor(map: L.Map) {
         this.map = map;
         this.crashLayer = L.layerGroup().addTo(this.map);
+        this.updateCrashStyles();
         this.startAnimationLoop();
     }
 
@@ -67,7 +68,9 @@ export class CrashAnimation {
             this.playCrashSound();
         }
 
-        this.animateMarker(marker, opts);
+        setTimeout(() => {
+            this.animateMarker(marker, opts);
+        }, 50);
 
         console.log(`💥 Crash animation created for cyclist ${cyclistId} at ${intersectionId}`);
 
@@ -99,10 +102,13 @@ export class CrashAnimation {
             <div class="crash-effect" style="
                 width: ${options.size}px;
                 height: ${options.size}px;
-                background: radial-gradient(circle, ${options.color} 0%, #ff8888 50%, transparent 70%);
+                background: radial-gradient(circle, ${options.color} 0%, #ff8888 50%, #ffdddd 90%, transparent 100%);
                 border-radius: 50%;
                 position: relative;
                 animation: crashPulse 0.5s ease-out infinite alternate;
+                z-index: 10000;
+                border: 3px solid #ff0000;
+                box-shadow: 0 0 20px rgba(255, 0, 0, 0.8);
             ">
                 <div class="crash-splash" style="
                     position: absolute;
@@ -113,6 +119,7 @@ export class CrashAnimation {
                     color: white;
                     text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
                     font-weight: bold;
+                    z-index: 10001;
                 ">💥</div>
                 <div class="crash-ripple" style="
                     position: absolute;
@@ -120,7 +127,7 @@ export class CrashAnimation {
                     left: 0;
                     width: 100%;
                     height: 100%;
-                    border: 2px solid ${options.color};
+                    border: 3px solid ${options.color};
                     border-radius: 50%;
                     animation: crashRipple 1s ease-out infinite;
                 "></div>
@@ -130,17 +137,32 @@ export class CrashAnimation {
 
     private animateMarker(marker: L.Marker, options: Required<CrashAnimationOptions>): void {
         const element = marker.getElement();
-        if (!element) return;
+        if (!element) {
+            console.warn('⚠️ Crash marker element not found, retrying...');
+            setTimeout(() => this.animateMarker(marker, options), 100);
+            return;
+        }
 
-        element.style.opacity = '1';
-        element.style.transform = 'scale(0.5)';
-        element.style.transition = 'all 0.3s ease-out';
+        const crashEffect = element.querySelector('.crash-effect') as HTMLElement;
+        if (!crashEffect) {
+            console.warn('⚠️ Crash effect element not found, retrying...');
+            setTimeout(() => this.animateMarker(marker, options), 100);
+            return;
+        }
+
+        console.log('🎬 Starting crash animation');
+        element.style.zIndex = '10000';
+
+        crashEffect.style.opacity = '1';
+        crashEffect.style.transformOrigin = 'center center';
+        crashEffect.style.transform = 'scale(0.3)';
+        crashEffect.style.transition = 'transform 0.3s ease-out, opacity 0.3s ease-out';
 
         requestAnimationFrame(() => {
-            element.style.transform = 'scale(1.2)';
+            crashEffect.style.transform = 'scale(1.5)';
 
             setTimeout(() => {
-                element.style.transform = 'scale(1)';
+                crashEffect.style.transform = 'scale(1)';
 
                 if (options.fadeOut) {
                     setTimeout(() => {
@@ -188,13 +210,17 @@ export class CrashAnimation {
         const element = crash.marker.getElement();
 
         if (element) {
-            const scale = 1 + Math.sin(elapsed * 0.01) * 0.1;
-            const opacity = Math.max(0, 1 - progress);
+            const crashEffect = element.querySelector('.crash-effect') as HTMLElement;
+            if (crashEffect) {
+                const scale = 1 + Math.sin(elapsed * 0.01) * 0.1;
+                const opacity = Math.max(0, 1 - progress);
 
-            element.style.transform = `scale(${scale})`;
+                crashEffect.style.transformOrigin = 'center center';
+                crashEffect.style.transform = `scale(${scale})`;
 
-            if (progress > 0.7) {
-                element.style.opacity = opacity.toString();
+                if (progress > 0.7) {
+                    element.style.opacity = opacity.toString();
+                }
             }
         }
     }
@@ -264,8 +290,18 @@ export class CrashAnimation {
             }
 
             .crash-animation-marker {
-                z-index: 1000 !important;
+                z-index: 10000 !important;
                 pointer-events: none;
+                position: relative !important;
+                transform-origin: center center !important;
+            }
+
+            .crash-effect {
+                transform-origin: center center !important;
+            }
+
+            .crash-ripple {
+                transform-origin: center center !important;
             }
 
             .crash-tooltip {
