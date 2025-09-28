@@ -38,12 +38,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 routeManager.setIntersectionService(intersectionService);
             }
 
-            new UIControls(routeManager);
+            const simulationService = mapComponent.getSimulationService();
+            new UIControls(routeManager, simulationService);
 
             console.log('🎮 UI controls initialized');
             console.log('🗺️ Route generation system ready');
 
-            routeManager.generateRoutes(10).then(routes => {
+            routeManager.generateRoutes(5).then(routes => {
                 console.log(`📍 Initial routes generated: ${routes.length}`);
                 window.simulation.routes = routes;
             }).catch(error => {

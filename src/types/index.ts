@@ -50,7 +50,7 @@ export interface SimulationState {
   weather: WeatherCondition['type'];
   cyclistCount: number;
   cyclists: Cyclist[];
-  routes: Route[];
+  routes: import('../models/Route').RouteModel[];
 }
 
 export interface Statistics {

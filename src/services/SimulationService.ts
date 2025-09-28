@@ -1,0 +1,325 @@
+import { Cyclist } from '../models/Cyclist';
+import { RouteModel } from '../models/Route';
+import { CyclistRenderer } from '../components/CyclistRenderer';
+
+export interface SimulationStats {
+    totalCyclists: number;
+    activeCyclists: number;
+    completedCyclists: number;
+    crashedCyclists: number;
+    elapsedTime: number;
+    simulatedTime: number;
+}
+
+export class SimulationService {
+    private cyclists: Cyclist[] = [];
+    private cyclistRenderer: CyclistRenderer;
+    private animationId: number | null = null;
+    private lastFrameTime: number = 0;
+    private isRunning: boolean = false;
+    private isPaused: boolean = false;
+
+    private readonly TARGET_FPS = 30;
+    private readonly FRAME_INTERVAL = 1000 / this.TARGET_FPS;
+    private readonly TIME_ACCELERATION = 60;
+
+    private listeners: Map<string, Function[]> = new Map();
+
+    constructor(cyclistRenderer: CyclistRenderer) {
+        this.cyclistRenderer = cyclistRenderer;
+        this.setupEventListeners();
+    }
+
+    private setupEventListeners(): void {
+        ['cyclist-completed', 'cyclist-crashed', 'simulation-update', 'simulation-ended'].forEach(event => {
+            this.listeners.set(event, []);
+        });
+    }
+
+    public addEventListener(event: string, callback: Function): void {
+        if (!this.listeners.has(event)) {
+            this.listeners.set(event, []);
+        }
+        this.listeners.get(event)!.push(callback);
+    }
+
+    public removeEventListener(event: string, callback: Function): void {
+        const callbacks = this.listeners.get(event);
+        if (callbacks) {
+            const index = callbacks.indexOf(callback);
+            if (index > -1) {
+                callbacks.splice(index, 1);
+            }
+        }
+    }
+
+    private dispatchEvent(event: string, data?: any): void {
+        const callbacks = this.listeners.get(event);
+        if (callbacks) {
+            callbacks.forEach(callback => callback(data));
+        }
+    }
+
+    public startSimulation(routes: RouteModel[], cyclistCount: number): void {
+        if (this.isRunning) {
+            console.warn('⚠️ Simulation is already running');
+            return;
+        }
+
+        console.log(`🚴‍♂️ Starting simulation with ${cyclistCount} cyclists on ${routes.length} routes`);
+
+        this.createCyclists(routes, cyclistCount);
+        this.isRunning = true;
+        this.isPaused = false;
+        this.lastFrameTime = performance.now();
+
+        this.startAnimationLoop();
+
+        this.dispatchEvent('simulation-update', this.getStats());
+    }
+
+    private createCyclists(routes: RouteModel[], cyclistCount: number): void {
+        this.clearCyclists();
+
+        const validRoutes = routes.filter(route => route.isValid());
+        if (validRoutes.length === 0) {
+            console.error('❌ No valid routes available for cyclists');
+            return;
+        }
+
+        const currentSimTime = window.simulation?.currentTime || 6 * 60 * 60 * 1000;
+        const maxStagger = 10 * 60 * 1000;
+
+        for (let i = 0; i < cyclistCount; i++) {
+            const route = validRoutes[i % validRoutes.length];
+            const staggerDelay = (i / cyclistCount) * maxStagger;
+
+            const cyclist = Cyclist.createFromRoute(route, i, currentSimTime);
+            cyclist.departureDelay = staggerDelay;
+
+            this.cyclists.push(cyclist);
+            this.cyclistRenderer.addCyclist(cyclist);
+        }
+
+        console.log(`👥 Created ${this.cyclists.length} cyclists with staggered departures`);
+    }
+
+    private startAnimationLoop(): void {
+        if (!this.isRunning || this.animationId !== null) {
+            return;
+        }
+
+        const animate = (currentTime: number) => {
+            if (!this.isRunning) {
+                return;
+            }
+
+            const deltaTime = currentTime - this.lastFrameTime;
+
+            if (deltaTime >= this.FRAME_INTERVAL) {
+                this.updateSimulation(deltaTime);
+                this.lastFrameTime = currentTime;
+            }
+
+            this.animationId = requestAnimationFrame(animate);
+        };
+
+        this.animationId = requestAnimationFrame(animate);
+        console.log('🎬 Animation loop started');
+    }
+
+    private updateSimulation(deltaTime: number): void {
+        if (this.isPaused) {
+            return;
+        }
+
+        const acceleratedDelta = deltaTime * this.TIME_ACCELERATION;
+        const currentSimTime = window.simulation?.currentTime || 6 * 60 * 60 * 1000;
+        const newSimTime = currentSimTime + acceleratedDelta;
+
+        this.updateCyclists(newSimTime, acceleratedDelta);
+        this.updateGlobalState(newSimTime);
+        this.cyclistRenderer.updateAll(this.getActiveCyclists());
+
+        this.checkSimulationEnd();
+
+        this.dispatchEvent('simulation-update', this.getStats());
+    }
+
+    private updateCyclists(currentTime: number, deltaTime: number): void {
+        const cyclistsToRemove: string[] = [];
+
+        this.cyclists.forEach(cyclist => {
+            const previousStatus = cyclist.status;
+            cyclist.update(currentTime, deltaTime);
+
+            if (previousStatus !== cyclist.status) {
+                this.handleStatusChange(cyclist);
+            }
+
+            if (cyclist.status === 'completed' || cyclist.status === 'crashed') {
+                cyclistsToRemove.push(cyclist.id);
+            }
+        });
+
+        cyclistsToRemove.forEach(cyclistId => {
+            this.removeCyclist(cyclistId);
+        });
+    }
+
+    private handleStatusChange(cyclist: Cyclist): void {
+        if (cyclist.status === 'completed') {
+            this.dispatchEvent('cyclist-completed', cyclist.getState());
+        } else if (cyclist.status === 'crashed') {
+            this.dispatchEvent('cyclist-crashed', cyclist.getState());
+        }
+    }
+
+    private updateGlobalState(newSimTime: number): void {
+        if (window.simulation) {
+            window.simulation = {
+                ...window.simulation,
+                currentTime: newSimTime,
+                cyclists: this.cyclists.map(c => c.getState())
+            };
+        }
+    }
+
+    private checkSimulationEnd(): void {
+        const activeCyclists = this.getActiveCyclists();
+        if (activeCyclists.length === 0 && this.cyclists.length > 0) {
+            console.log('🏁 All cyclists have completed their routes');
+            this.stopSimulation();
+            this.dispatchEvent('simulation-ended', this.getStats());
+        }
+    }
+
+    public pauseSimulation(): void {
+        if (!this.isRunning) {
+            return;
+        }
+
+        this.isPaused = !this.isPaused;
+        console.log(this.isPaused ? '⏸️ Simulation paused' : '▶️ Simulation resumed');
+
+        if (window.simulation) {
+            window.simulation.isPaused = this.isPaused;
+        }
+    }
+
+    public stopSimulation(): void {
+        if (!this.isRunning) {
+            return;
+        }
+
+        this.isRunning = false;
+        this.isPaused = false;
+
+        if (this.animationId !== null) {
+            cancelAnimationFrame(this.animationId);
+            this.animationId = null;
+        }
+
+        console.log('🛑 Simulation stopped');
+
+        if (window.simulation) {
+            window.simulation.isRunning = false;
+            window.simulation.isPaused = false;
+        }
+    }
+
+    public resetSimulation(): void {
+        this.stopSimulation();
+        this.clearCyclists();
+
+        if (window.simulation) {
+            window.simulation = {
+                ...window.simulation,
+                currentTime: 6 * 60 * 60 * 1000,
+                cyclists: []
+            };
+        }
+
+        console.log('🔄 Simulation reset');
+    }
+
+    private clearCyclists(): void {
+        this.cyclists = [];
+        this.cyclistRenderer.clear();
+    }
+
+    private removeCyclist(cyclistId: string): void {
+        const index = this.cyclists.findIndex(c => c.id === cyclistId);
+        if (index > -1) {
+            this.cyclists.splice(index, 1);
+        }
+    }
+
+    public getActiveCyclists(): Cyclist[] {
+        return this.cyclists.filter(cyclist => cyclist.isActive());
+    }
+
+    public getAllCyclists(): Cyclist[] {
+        return [...this.cyclists];
+    }
+
+    public getCyclist(cyclistId: string): Cyclist | undefined {
+        return this.cyclists.find(c => c.id === cyclistId);
+    }
+
+    public getStats(): SimulationStats {
+        const totalCyclists = this.cyclists.length;
+        const activeCyclists = this.getActiveCyclists().length;
+        const completedCyclists = this.cyclists.filter(c => c.status === 'completed').length;
+        const crashedCyclists = this.cyclists.filter(c => c.status === 'crashed').length;
+
+        const currentTime = window.simulation?.currentTime || 6 * 60 * 60 * 1000;
+        const startTime = 6 * 60 * 60 * 1000;
+        const elapsedTime = currentTime - startTime;
+
+        return {
+            totalCyclists,
+            activeCyclists,
+            completedCyclists,
+            crashedCyclists,
+            elapsedTime: elapsedTime / this.TIME_ACCELERATION,
+            simulatedTime: elapsedTime
+        };
+    }
+
+    public isSimulationRunning(): boolean {
+        return this.isRunning;
+    }
+
+    public isSimulationPaused(): boolean {
+        return this.isPaused;
+    }
+
+    public setTimeAcceleration(acceleration: number): void {
+        if (acceleration < 0.1 || acceleration > 10) {
+            console.warn('⚠️ Time acceleration must be between 0.1x and 10x');
+            return;
+        }
+
+        console.log(`⏱️ Time acceleration set to ${acceleration}x`);
+    }
+
+    public crashCyclist(cyclistId: string): void {
+        const cyclist = this.getCyclist(cyclistId);
+        if (cyclist && cyclist.isActive()) {
+            cyclist.crash();
+            this.dispatchEvent('cyclist-crashed', cyclist.getState());
+            console.log(`💥 Cyclist ${cyclistId} crashed`);
+        }
+    }
+
+    public focusOnCyclist(cyclistId: string): void {
+        this.cyclistRenderer.focusOnCyclist(cyclistId);
+    }
+
+    public destroy(): void {
+        this.stopSimulation();
+        this.clearCyclists();
+        this.listeners.clear();
+    }
+}

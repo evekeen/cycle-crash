@@ -162,9 +162,6 @@ export class RouteManagerService {
         return this.routeGenerator.getApiStatus();
     }
 
-    public setApiKey(apiKey: string): void {
-        this.routeGenerator.setApiKey(apiKey);
-    }
 
     public isGenerationInProgress(): boolean {
         return this.isGenerating;

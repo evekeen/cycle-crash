@@ -13,7 +13,7 @@ export interface NotificationOptions {
 export class ErrorDisplay {
     private container!: HTMLElement;
     private notifications = new Map<string, HTMLElement>();
-    private retryCountdowns = new Map<string, NodeJS.Timeout>();
+    private retryCountdowns = new Map<string, number>();
 
     constructor() {
         this.createContainer();

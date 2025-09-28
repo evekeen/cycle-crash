@@ -20,7 +20,7 @@ export const SIMULATION_CONFIG = {
     fps: 30,
     timeAcceleration: 1440,
     cyclistLimits: {
-        min: 10,
+        min: 5,
         max: 100
     },
     speedLimits: {

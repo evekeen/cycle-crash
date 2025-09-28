@@ -15,8 +15,10 @@ Based on the PRD requirements, this document outlines the implementation tasks f
 - `src/services/CrashPredictor.ts` - Integration with crash prediction model API.
 - `src/services/WeatherService.ts` - Weather condition management.
 - `src/services/TimeManager.ts` - Time acceleration and simulation timing.
-- `src/models/Cyclist.ts` - Cyclist entity model and behavior.
+- `src/models/Cyclist.ts` - Cyclist entity model and behavior with position tracking and movement.
 - `src/models/Route.ts` - Route data structure and utilities.
+- `src/components/CyclistRenderer.ts` - Cyclist visualization and animation system.
+- `src/services/SimulationService.ts` - 30 FPS animation loop and cyclist lifecycle management.
 - `src/models/Intersection.ts` - Intersection data and crash point logic.
 - `src/utils/MapUtils.ts` - Map-related utility functions.
 - `src/utils/AnimationUtils.ts` - Animation and rendering utilities.
@@ -55,12 +57,12 @@ Based on the PRD requirements, this document outlines the implementation tasks f
   - [x] 3.4 Add route validation and error handling
   - [x] 3.5 Implement "Regenerate Routes" functionality
 
-- [ ] 4.0 Cyclist Simulation Engine
-  - [ ] 4.1 Create Cyclist entity class with position, route, and state
-  - [ ] 4.2 Implement smooth movement along route paths
-  - [ ] 4.3 Add staggered departure timing system
-  - [ ] 4.4 Create 30 FPS animation loop using requestAnimationFrame
-  - [ ] 4.5 Implement cyclist count management (10-100 cyclists)
+- [x] 4.0 Cyclist Simulation Engine
+  - [x] 4.1 Create Cyclist entity class with position, route, and state
+  - [x] 4.2 Implement smooth movement along route paths
+  - [x] 4.3 Add staggered departure timing system
+  - [x] 4.4 Create 30 FPS animation loop using requestAnimationFrame
+  - [x] 4.5 Implement cyclist count management (10-100 cyclists)
 
 - [ ] 5.0 Weather System Implementation
   - [ ] 5.1 Create weather selection dropdown (sunny, rain, snow, fog)

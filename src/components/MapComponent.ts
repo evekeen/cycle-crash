@@ -1,11 +1,15 @@
 import L from 'leaflet';
 import { CAMBRIDGE_CONFIG } from '../config/constants';
 import { IntersectionService } from '../services/IntersectionService';
+import { CyclistRenderer } from './CyclistRenderer';
+import { SimulationService } from '../services/SimulationService';
 
 export class MapComponent {
     private map: L.Map | null = null;
     private container: string;
     private intersectionService: IntersectionService | null = null;
+    private cyclistRenderer: CyclistRenderer | null = null;
+    private simulationService: SimulationService | null = null;
 
     constructor(containerId: string) {
         this.container = containerId;
@@ -36,6 +40,7 @@ export class MapComponent {
         this.setupTileLayer();
         this.setupMapControls();
         this.setupIntersections();
+        this.setupCyclistSystem();
 
         console.log('🗺️ Map initialized, centered on Cambridge, MA');
         return this.map;
@@ -140,8 +145,25 @@ export class MapComponent {
         console.log('🚦 Intersection overlay configured');
     }
 
+    private setupCyclistSystem(): void {
+        if (!this.map) return;
+
+        this.cyclistRenderer = new CyclistRenderer(this.map);
+        this.simulationService = new SimulationService(this.cyclistRenderer);
+
+        console.log('🚴‍♂️ Cyclist simulation system initialized');
+    }
+
     public getIntersectionService(): IntersectionService | null {
         return this.intersectionService;
+    }
+
+    public getSimulationService(): SimulationService | null {
+        return this.simulationService;
+    }
+
+    public getCyclistRenderer(): CyclistRenderer | null {
+        return this.cyclistRenderer;
     }
 
     public getMap(): L.Map | null {
@@ -157,6 +179,16 @@ export class MapComponent {
     }
 
     public destroy(): void {
+        if (this.simulationService) {
+            this.simulationService.destroy();
+            this.simulationService = null;
+        }
+
+        if (this.cyclistRenderer) {
+            this.cyclistRenderer.destroy();
+            this.cyclistRenderer = null;
+        }
+
         if (this.map) {
             this.map.remove();
             this.map = null;

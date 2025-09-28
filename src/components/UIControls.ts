@@ -1,13 +1,16 @@
 import { RouteManagerService } from '../services/RouteManagerService';
+import { SimulationService } from '../services/SimulationService';
 import { ErrorDisplay } from './ErrorDisplay';
 
 export class UIControls {
     private routeManager: RouteManagerService;
+    private simulationService: SimulationService | null;
     private elements: { [key: string]: HTMLElement } = {};
     private errorDisplay: ErrorDisplay;
 
-    constructor(routeManager: RouteManagerService) {
+    constructor(routeManager: RouteManagerService, simulationService?: SimulationService | null) {
         this.routeManager = routeManager;
+        this.simulationService = simulationService || null;
         this.errorDisplay = new ErrorDisplay();
         this.initializeElements();
         this.setupEventListeners();
@@ -125,8 +128,8 @@ export class UIControls {
     }
 
     private updateCyclistCount(count: number): void {
-        if (count < 10 || count > 100) {
-            console.warn('⚠️ Cyclist count must be between 10 and 100');
+        if (count < 5 || count > 100) {
+            console.warn('⚠️ Cyclist count must be between 5 and 100');
             return;
         }
 
@@ -156,23 +159,38 @@ export class UIControls {
     private async startSimulation(): Promise<void> {
         console.log('▶️ Starting simulation...');
 
+        if (!this.simulationService) {
+            console.error('❌ Simulation service not available');
+            this.errorDisplay.showError('Simulation system not initialized');
+            return;
+        }
+
         this.setButtonState('start-btn', false);
         this.setButtonState('pause-btn', true);
 
         const cyclistCount = window.simulation.cyclistCount;
+        const existingRoutes = window.simulation.routes;
 
         try {
-            const routes = await this.routeManager.generateRoutes(cyclistCount);
-            console.log(`🗺️ Using ${routes.length} routes for simulation`);
+            let routesToUse = existingRoutes;
+
+            if (!routesToUse || routesToUse.length === 0) {
+                console.log('📍 No routes available, generating new routes...');
+                routesToUse = await this.routeManager.generateRoutes(cyclistCount);
+                window.simulation.routes = routesToUse;
+            }
+
+            console.log(`🗺️ Starting simulation with ${routesToUse.length} routes for ${cyclistCount} cyclists`);
+
+            this.simulationService.startSimulation(routesToUse, cyclistCount);
 
             window.simulation = {
                 ...window.simulation,
                 isRunning: true,
-                isPaused: false,
-                routes: routes
+                isPaused: false
             };
 
-            this.errorDisplay.showSuccess(`Simulation started with ${routes.length} routes!`);
+            this.errorDisplay.showSuccess(`Simulation started with ${cyclistCount} cyclists!`);
 
         } catch (error: any) {
             console.error('❌ Failed to start simulation:', error);
@@ -183,12 +201,14 @@ export class UIControls {
     }
 
     private pauseSimulation(): void {
-        console.log('⏸️ Pausing simulation...');
+        console.log('⏸️ Toggling simulation pause...');
 
-        window.simulation = {
-            ...window.simulation,
-            isPaused: !window.simulation.isPaused
-        };
+        if (!this.simulationService) {
+            console.error('❌ Simulation service not available');
+            return;
+        }
+
+        this.simulationService.pauseSimulation();
 
         const isPaused = window.simulation.isPaused;
         if (this.elements['pause-btn']) {
@@ -200,6 +220,10 @@ export class UIControls {
 
     private resetSimulation(): void {
         console.log('🔄 Resetting simulation...');
+
+        if (this.simulationService) {
+            this.simulationService.resetSimulation();
+        }
 
         window.simulation = {
             ...window.simulation,
