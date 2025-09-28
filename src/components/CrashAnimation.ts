@@ -72,7 +72,6 @@ export class CrashAnimation {
             this.animateMarker(marker, opts);
         }, 50);
 
-        console.log(`💥 Crash animation created for cyclist ${cyclistId} at ${intersectionId}`);
 
         return crashId;
     }
@@ -230,7 +229,6 @@ export class CrashAnimation {
         if (crash) {
             this.crashLayer.removeLayer(crash.marker);
             this.activeCrashes.delete(crashId);
-            console.log(`🧹 Removed crash animation ${crashId}`);
         }
     }
 

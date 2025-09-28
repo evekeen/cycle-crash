@@ -230,8 +230,6 @@ export class SimulationService {
                     intersectionState.cyclists.size
                 );
 
-                console.log('🔍 prediction:', prediction);
-
                 if (prediction.shouldCrash) {
                     this.handleCrash(cyclist, intersectionId, prediction);
                 }

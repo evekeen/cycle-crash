@@ -91,7 +91,6 @@ export class CrashPredictionService {
         };
 
         if (shouldCrash) {
-            console.log(`💥 Crash predicted for cyclist ${cyclist.id} at ${intersection.id}`, prediction);
             this.dispatchEvent('crash-predicted', prediction);
         }
 
