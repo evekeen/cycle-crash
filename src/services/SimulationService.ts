@@ -232,8 +232,7 @@ export class SimulationService {
                     cyclist,
                     intersection,
                     currentTime,
-                    weather,
-                    intersectionState.cyclists.size
+                    weather
                 );
 
                 if (prediction.shouldCrash) {

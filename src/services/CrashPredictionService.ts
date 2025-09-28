@@ -14,19 +14,11 @@ export interface CrashPrediction {
 export interface CrashFactors {
     timeOfDay: number;
     weather: string;
-    trafficDensity: number;
-    speed: number;
-    baseProbability: number;
-    timeMultiplier: number;
-    weatherMultiplier: number;
-    trafficMultiplier: number;
-    speedMultiplier: number;
+    intersectionId: string;
+    probability: number;
 }
 
 export class CrashPredictionService {
-    private static readonly BASE_CRASH_PROBABILITY = 0.02;
-    private static readonly INTERSECTION_RADIUS = 25;
-
     private readonly listeners: Map<string, Function[]> = new Map();
 
     /**
@@ -44,7 +36,7 @@ export class CrashPredictionService {
         // TODO: Replace with actual TensorFlow.js model call
 
         // Placeholder implementation using simplified rules
-        let baseProbability = 0.01;
+        let baseProbability = 0.001;
 
         // Time-based risk factors
         const timeRisk = this.getTimeRiskFactor(timeOfDay);
@@ -58,7 +50,7 @@ export class CrashPredictionService {
         const finalProbability = baseProbability * timeRisk * weatherRisk * intersectionRisk;
 
         // Cap at 20% maximum probability
-        return Math.min(finalProbability, 0.2);
+        return Math.min(finalProbability, 1);
     }
 
     private getTimeRiskFactor(hour: number): number {
@@ -141,24 +133,31 @@ export class CrashPredictionService {
         cyclist: Cyclist,
         intersection: Intersection,
         currentTime: number,
-        weather: string,
-        cyclistsAtIntersection: number = 1
+        weather: string
     ): CrashPrediction {
-        const factors = this.calculateCrashFactors(
-            cyclist,
-            intersection,
-            currentTime,
-            weather,
-            cyclistsAtIntersection
+        // Extract time of day in hours
+        const timeOfDay = this.getTimeOfDayFromMs(currentTime);
+
+        // Use the new simplified algorithm
+        const probability = this.predictCrashProbability(
+            intersection.id,
+            timeOfDay,
+            weather as 'clear' | 'clouds' | 'rain' | 'snow'
         );
 
-        const finalProbability = this.calculateFinalProbability(factors);
-        const shouldCrash = Math.random() < finalProbability;
+        const shouldCrash = Math.random() < probability;
+
+        const factors: CrashFactors = {
+            timeOfDay,
+            weather,
+            intersectionId: intersection.id,
+            probability
+        };
 
         const prediction: CrashPrediction = {
             cyclistId: cyclist.id,
             intersectionId: intersection.id,
-            probability: finalProbability,
+            probability,
             factors,
             shouldCrash,
             timestamp: Date.now()
@@ -171,189 +170,12 @@ export class CrashPredictionService {
         return prediction;
     }
 
-    private calculateCrashFactors(
-        cyclist: Cyclist,
-        intersection: Intersection,
-        currentTime: number,
-        weather: string,
-        cyclistsAtIntersection: number
-    ): CrashFactors {
-        const timeOfDay = this.getTimeOfDayFromMs(currentTime);
-        const timeMultiplier = this.getTimeRiskMultiplier(timeOfDay);
-        const weatherMultiplier = this.getWeatherRiskMultiplier(weather);
-        const trafficMultiplier = this.getTrafficRiskMultiplier(intersection, cyclistsAtIntersection);
-        const speedMultiplier = this.getSpeedRiskMultiplier(cyclist.speed);
-
-        return {
-            timeOfDay,
-            weather,
-            trafficDensity: intersection.trafficDensity,
-            speed: cyclist.speed,
-            baseProbability: CrashPredictionService.BASE_CRASH_PROBABILITY,
-            timeMultiplier,
-            weatherMultiplier,
-            trafficMultiplier,
-            speedMultiplier
-        };
-    }
-
-    private calculateFinalProbability(factors: CrashFactors): number {
-        const probability = factors.baseProbability *
-                          factors.timeMultiplier *
-                          factors.weatherMultiplier *
-                          factors.trafficMultiplier *
-                          factors.speedMultiplier;
-
-        return Math.min(probability, 0.2);
-    }
-
     private getTimeOfDayFromMs(timeMs: number): number {
         const hours = (timeMs / (1000 * 60 * 60)) % 24;
         return hours;
     }
 
-    private getTimeRiskMultiplier(hour: number): number {
-        if (Math.abs(hour - 12) < 0.5) {
-            return 2.0;
-        }
-        if (Math.abs(hour - 16.5) < 0.5) {
-            return 3.0;
-        }
-        if (hour >= 7 && hour <= 9) {
-            return 1.5;
-        }
-        if (hour >= 17 && hour <= 19) {
-            return 1.8;
-        }
-        if (hour >= 22 || hour <= 5) {
-            return 0.3;
-        }
-        return 1.0;
-    }
 
-    private getWeatherRiskMultiplier(weather: string): number {
-        switch (weather.toLowerCase()) {
-            case 'clear':
-            case 'sunny': // Legacy support
-                return 1.0;
-            case 'clouds':
-                return 1.1;
-            case 'rain':
-                return 1.6;
-            case 'snow':
-                return 2.2;
-            case 'fog': // Legacy support
-                return 1.3;
-            default:
-                return 1.0;
-        }
-    }
-
-    private getTrafficRiskMultiplier(intersection: Intersection, cyclistsPresent: number): number {
-        const baseTrafficRisk = intersection.trafficDensity > 0.8 ? 1.5 :
-                               intersection.trafficDensity > 0.6 ? 1.2 : 1.0;
-
-        const congestionRisk = cyclistsPresent > 3 ? 1.3 :
-                              cyclistsPresent > 1 ? 1.1 : 1.0;
-
-        return baseTrafficRisk * congestionRisk;
-    }
-
-    private getSpeedRiskMultiplier(speed: number): number {
-        if (speed > 8) {
-            return 1.4;
-        } else if (speed > 6) {
-            return 1.2;
-        } else if (speed < 3) {
-            return 0.8;
-        }
-        return 1.0;
-    }
-
-    public isInIntersection(cyclistPosition: L.LatLng, intersection: Intersection): boolean {
-        const distance = cyclistPosition.distanceTo(intersection.location);
-        return distance <= CrashPredictionService.INTERSECTION_RADIUS;
-    }
-
-    public checkMultipleCyclists(
-        cyclists: Cyclist[],
-        intersections: Intersection[],
-        currentTime: number,
-        weather: string
-    ): CrashPrediction[] {
-        const predictions: CrashPrediction[] = [];
-        const intersectionCyclistCount = new Map<string, number>();
-
-        intersections.forEach(intersection => {
-            const cyclistsAtIntersection = cyclists.filter(cyclist =>
-                cyclist.status === 'moving' &&
-                this.isInIntersection(cyclist.position, intersection)
-            );
-
-            intersectionCyclistCount.set(intersection.id, cyclistsAtIntersection.length);
-
-            cyclistsAtIntersection.forEach(cyclist => {
-                const prediction = this.evaluateCrashRisk(
-                    cyclist,
-                    intersection,
-                    currentTime,
-                    weather,
-                    cyclistsAtIntersection.length
-                );
-                predictions.push(prediction);
-            });
-        });
-
-        return predictions;
-    }
-
-    public getCrashStatistics(): {
-        totalPredictions: number;
-        actualCrashes: number;
-        crashRate: number;
-        highestRiskIntersection: string | null;
-        highestRiskTime: number | null;
-    } {
-        return {
-            totalPredictions: 0,
-            actualCrashes: 0,
-            crashRate: 0,
-            highestRiskIntersection: null,
-            highestRiskTime: null
-        };
-    }
-
-    public simulateAPIFailure(): boolean {
-        return Math.random() < 0.05;
-    }
-
-    public async predictCrashAsync(
-        cyclist: Cyclist,
-        intersection: Intersection,
-        currentTime: number,
-        weather: string
-    ): Promise<CrashPrediction> {
-        return new Promise((resolve, reject) => {
-            setTimeout(() => {
-                if (this.simulateAPIFailure()) {
-                    reject(new Error('Crash prediction API unavailable'));
-                    return;
-                }
-
-                const prediction = this.evaluateCrashRisk(cyclist, intersection, currentTime, weather);
-                resolve(prediction);
-            }, Math.random() * 50 + 10);
-        });
-    }
-
-    public getHighRiskPeriods(): Array<{ start: number; end: number; riskLevel: string }> {
-        return [
-            { start: 11.5, end: 12.5, riskLevel: 'high' },
-            { start: 16, end: 17, riskLevel: 'very high' },
-            { start: 7, end: 9, riskLevel: 'medium' },
-            { start: 17, end: 19, riskLevel: 'medium-high' }
-        ];
-    }
 
     public destroy(): void {
         this.listeners.clear();
